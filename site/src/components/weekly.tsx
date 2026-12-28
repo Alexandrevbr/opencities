@@ -23,7 +23,7 @@ export function Weekly() {
           <button disabled={state === "busy"} className="h-11 shrink-0 rounded-lg bg-[#0059d1] px-3.5 text-base font-semibold whitespace-nowrap text-white hover:brightness-110 disabled:opacity-60">{t("week.send")}</button>
         </div>
       )}
-      <div role="status">
+      <div aria-live="polite">
         {state === "sent" && <p className="flex min-h-11 items-center gap-2 rounded-lg bg-[#e3eefc] px-3 leading-tight font-medium text-[#0b3f86]"><svg className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{t("week.sent")}</p>}
         {wrong && <p className="mt-1.5 text-[15px] leading-snug">{t(`wish.${state}`)}</p>}
       </div>

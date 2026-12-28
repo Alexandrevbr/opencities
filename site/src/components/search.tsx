@@ -66,8 +66,8 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
         className="min-h-11 w-full rounded-lg border border-line bg-surface ps-11 pe-14 text-[17px] placeholder:text-muted focus:bg-page"
       />
       <kbd className="label pointer-events-none absolute top-1/2 end-3 -translate-y-1/2 text-muted max-md:hidden">⌘K</kbd>
-      {/* The buttons aren't rows of the list, so a screen reader hears that they are there. */}
-      <p role="status" className="sr-only">{open && build ? t("search.add", { name: query.trim() }) : ""}</p>
+      {/* The buttons aren't rows of the list, so a screen reader hears that they are there. Not role="status": our tools wait until every status is gone, because then the map has loaded. */}
+      <p aria-live="polite" className="sr-only">{open && build ? t("search.add", { name: query.trim() }) : ""}</p>
       {(show || (open && missing) || (WISHES && open && !query)) && (
         <div className="absolute inset-x-0 top-full z-40 mt-2 max-h-[70dvh] overflow-y-auto rounded-lg border border-line bg-page p-1.5 shadow-2xl empty:hidden">
         {!query && <MostWanted most={5} onPick={(name) => { setOpen(false); onAdd(name); }} />}
