@@ -164,3 +164,7 @@ facts.w1296077756 = { name: "Ruinas de San Francisco", use: "ruins" };
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene)); writeFileSync(join(folder, "facts.json"), JSON.stringify(facts));
 
 drawGrounds(folder, save, "mendoza-grounds.json", "Mendoza");
+
+// `npm run new` puts back the map's own count of people, so the one of the 2022 census goes in again.
+const about = join(folder, "place.json"), people = 1056893;
+writeFileSync(about, readFileSync(about, "utf8").replace(/"population": \d+/, `"population": ${people}`).replace(/"populationSource": "[^"]*"/, '"populationSource": "https://citypopulation.de/en/argentina/granmendoza"').replace(/has about [\d,]+ people/, `has about ${people.toLocaleString("en-US")} people`));
