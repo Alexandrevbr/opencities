@@ -14,7 +14,7 @@
   "https://commons.wikimedia.org/wiki/File:Army_of_the_Andes_Monument%2C_Mendoza_01.jpg",
   "https://commons.wikimedia.org/wiki/File:Cerro_de_la_Gloria_-_Monumento_en_Mendoza%2C_Argentina_2015.jpg"
  ],
- "notes": "The map gives 16 m, and the rest is estimated from photos. The rock is a few plain rings, and the bronze figures by Juan Manuel Ferrari, who died in 1916, are simple blocks. The friezes are left out.",
+ "notes": "The map gives 16 m, and the rest is estimated from photos. The rock is a few plain rings, and the bronze figures by Juan Manuel Ferrari, who died in 1916, are simple blocks. The friezes and the stairs in front are left out.",
  "sections": [
   {
    "outline": [
@@ -83,7 +83,7 @@
      -68.891187
     ]
    ],
-   "top": 0.6,
+   "top": 1.6,
    "wall": "#c2a48c",
    "roofColor": "#c2a48c",
    "windows": "none"

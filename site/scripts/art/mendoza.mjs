@@ -25,9 +25,9 @@ save({
   id: monument, name: "Monumento al Ejército de los Andes", by: BY,
   facts: { height: { value: 16, source: "https://www.openstreetmap.org/way/189156309", checked: CHECKED } },
   shapeSources: ["https://www.openstreetmap.org/way/189156309", commons("Army of the Andes Monument, Mendoza 01.jpg"), commons("Cerro de la Gloria - Monumento en Mendoza, Argentina 2015.jpg")],
-  notes: "The map gives 16 m, and the rest is estimated from photos. The rock is a few plain rings, and the bronze figures by Juan Manuel Ferrari, who died in 1916, are simple blocks. The friezes are left out.",
+  notes: "The map gives 16 m, and the rest is estimated from photos. The rock is a few plain rings, and the bronze figures by Juan Manuel Ferrari, who died in 1916, are simple blocks. The friezes and the stairs in front are left out.",
   sections: [
-    { outline: monumentOutline, top: 0.6, ...LIGHT },
+    { outline: monumentOutline, top: 1.6, ...LIGHT },
     { outline: rock(hill, -0.5, 0, 7.2, 7, 0), top: 2.4, ...ROCK },
     { outline: rock(hill, -0.8, 0, 5.4, 5.2, 0.4), base: 2.4, top: 5, ...ROCK },
     { outline: rock(hill, -1, 0, 3.9, 3.7, 0.8), base: 5, top: 7.4, ...ROCK },
