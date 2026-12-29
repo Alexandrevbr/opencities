@@ -6,7 +6,7 @@ import type { Listed } from "@/lib/brand";
 import type { Columns } from "@/lib/columns";
 import type { Change } from "@/lib/contributors";
 import { localeOf, pathOf } from "@/lib/language";
-import { type Leader, onMap, type Ranking, RANKINGS, ranked } from "@/lib/leaders";
+import { type Leader, onMap, type Ranking, RANKINGS, ranked, type Type, typeOf, TYPES } from "@/lib/leaders";
 import { pagesIn } from "@/lib/paging";
 import { useDid } from "./did";
 import { Footer, Header } from "./header";
@@ -26,7 +26,7 @@ type Row = { key: string; user: string; rank?: number; /** What stands beside th
 export function Leaderboard({ changes, leaders, places: listed }: { changes: Change[]; leaders: Leader[]; places: Listed[] }) {
   const { t, count, language } = useText(), did = useDid(), router = useRouter(), places = usePlaces(listed), locale = localeOf(language);
   const box = useRef<HTMLDivElement>(null), globe = useRef<Columns | null>(null), top = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<Tab>("recent"), [search, setSearch] = useState(""), [who, setWho] = useState(""), [page, setPage] = useState(0), [open, setOpen] = useState<string | null>(null), [ready, setReady] = useState(false), [day, setDay] = useState<number | null>(null), [growing, setGrowing] = useState(false), [now, setNow] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("recent"), [search, setSearch] = useState(""), [type, setType] = useState<Type | "all">("all"), [who, setWho] = useState(""), [page, setPage] = useState(0), [open, setOpen] = useState<string | null>(null), [ready, setReady] = useState(false), [day, setDay] = useState<number | null>(null), [growing, setGrowing] = useState(false), [now, setNow] = useState<number | null>(null);
   const byId = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]), adder = useMemo(() => new Map(leaders.flatMap((l) => Object.keys(l.made.places).map((id) => [id, l.user] as const))), [leaders]);
   // The days on which places were added, for the slider that shows the map grow.
   const span = useMemo(() => { const all = places.flatMap((p) => (p.added ? [Date.parse(p.added) / 864e5] : [])); return { from: Math.min(...all), to: Math.max(...all) }; }, [places]);
@@ -60,7 +60,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
     return minutes < 60 ? say.format(-minutes, "minute") : minutes < 1440 ? say.format(-Math.round(minutes / 60), "hour") : say.format(-Math.round(minutes / 1440), "day");
   };
   const theirs = who ? changes.filter((c) => c.user.toLowerCase() === who) : [], one = theirs[0]?.user, sought = search.trim().toLowerCase(), named = (x: { user: string }) => x.user.toLowerCase().includes(sought);
-  const found = one ? theirs : tab === "recent" ? changes.filter(named) : ranked(leaders, tab).filter(named);
+  const found = one ? theirs : tab === "recent" ? changes.filter((c) => named(c) && (type === "all" || typeOf(c) === type)) : ranked(leaders, tab).filter(named);
   const rows = found.slice(page * EACH, (page + 1) * EACH).map((x): Row => {
     if ("path" in x) {
       const place = x.place ? byId.get(x.place) : undefined;
@@ -90,6 +90,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
   const address = (to: Tab) => history.replaceState(null, "", to === "recent" ? location.pathname : `${location.pathname}?by=${to}`);
   const choose = (to: Tab) => { setTab(to); setPage(0); setOpen(null); address(to); };
   const seek = (words: string) => { setSearch(words); setPage(0); setOpen(null); };
+  const narrow = (to: Type | "all") => { setType(to); setPage(0); setOpen(null); };
   /** Opens everything one person did, at an address they can share. */
   const visit = (user: string) => { history.pushState(null, "", `${location.pathname}${location.search}#${user}`); setWho(user.toLowerCase()); setPage(0); setOpen(null); setGrowing(false); setDay(null); top.current?.scrollIntoView(); };
   const leave = () => { address(tab); setWho(""); setPage(0); setOpen(null); };
@@ -118,7 +119,13 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
           <div className="flex gap-x-4 sm:gap-x-6 overflow-x-auto border-b border-line [scrollbar-width:none]">
             {TABS.map((x) => <button key={x} aria-pressed={x === tab} onClick={() => choose(x)} className={`min-h-12 shrink-0 border-b-3 text-base font-semibold sm:text-lg whitespace-nowrap ${x === tab ? "border-[#f3c56b]" : "border-transparent text-muted hover:text-ink"}`}>{t(x === "recent" ? "people.recent" : `leaders.by.${x}`)}</button>)}
           </div>
-          <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onChange={(e) => seek(e.target.value)} className="h-12 w-full rounded-lg border border-line bg-page px-4" />
+          <div className="flex gap-2">
+            <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onChange={(e) => seek(e.target.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-line bg-page px-4" />
+            {tab === "recent" && <select aria-label={t("fact.type")} value={type} onChange={(e) => narrow(e.target.value as Type | "all")} className="h-12 max-w-[45%] shrink-0 rounded-lg border border-line bg-page px-3">
+              <option value="all">{t("kind.all")}</option>
+              {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
+            </select>}
+          </div>
             </>}
           </div>
           <ol className="-mx-2 grid">
