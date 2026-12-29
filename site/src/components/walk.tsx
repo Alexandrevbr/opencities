@@ -12,6 +12,7 @@ import { EMOJI, OUTFITS, PEOPLE } from "opencities-live/rules";
 import { closes, picked } from "@/lib/roaming";
 import type { Step } from "./guide";
 import { Hours, useOpen } from "./hours";
+import { PhotoSheet } from "./photo-sheet";
 import { Back, useText } from "./text";
 
 const KEY = "opencities-avatar", NAME = "opencities-name-number", NAMELESS = "none", HIDDEN = "opencities-show-names", FOLDER = "/avatars", CAR = "/drive/car.bin";
@@ -239,19 +240,14 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
   inside.current = { goOut, goIn: () => void goIn(), can: Boolean(door) && !driving && !hovering && !high && !ride.aboard };
   // Going in or out puts another layer over the picture, which takes the keys.
   useEffect(() => { area.current?.focus({ preventScroll: true }); }, [indoors]);
-  const save = async () => {
+  /** The photo they just took, until they choose how to keep it. */
+  const [shot, setShot] = useState<Blob | null>(null);
+  const snap = async () => {
     setSaving("busy");
     const picture = await city.current?.snapshot().catch(() => null);
-    if (!picture) return setSaving("failed");
-    const file = new File([picture], `opencities-${standing.current.split("/").pop()}.jpg`, { type: picture.type });
-    // A phone saves a photo from its share sheet. Elsewhere it is downloaded.
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return setSaving("idle"); } catch (error) { if ((error as Error).name === "AbortError") return setSaving("idle"); }
-    }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file); link.download = file.name; link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-    setSaving("idle");
+    setSaving(picture ? "idle" : "failed");
+    // They may have closed photo mode in the meantime.
+    if (picture && viewNow.current === "orbit") setShot(picture);
   };
   /** Watches for the next city, and the map to leave when the roaming ends. */
   const next = useRef<ReturnType<typeof regions> | null>(null), left = useRef<(view: CityView) => void>(() => {});
@@ -556,7 +552,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back /><span className="max-lg:sr-only">{t("walk.exit")}</span></button>}
         {photo ? <>
           <button onClick={takePhoto} title="Esc" className={round}><Icon path={CROSS} />{t("walk.close")}</button>
-          <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
+          <button onClick={() => void snap()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.take")}</button>
         </> : <>
           <button onClick={() => setFloating(room.current!.hover())} onMouseDown={(e) => e.preventDefault()} aria-pressed={floating} title="H" className={`${round} ${floating ? "text-[#f3c56b]" : ""}`}><Icon path={HOVER} /><span className="max-lg:sr-only">{t("walk.hover")}</span></button>
           <button onClick={() => setFloating(room.current!.jump())} onMouseDown={(e) => e.preventDefault()} title={t("walk.space")} className={round}><Icon path="M12 19V5M5.500 11.500 12 5l6.500 6.500" /><span className="max-lg:sr-only">{t("walk.jump")}</span></button>
@@ -565,6 +561,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         </>}
       </div>
       {saving === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
+      {photo && shot && <PhotoSheet photo={shot} place={at?.name ?? ""} file={`opencities-${standing.current.split("/").pop()}`} onClose={() => { setShot(null); area.current?.focus({ preventScroll: true }); }} />}
     </>
   );
   return (
