@@ -1,0 +1,15 @@
+{
+  "id": "w1284875627",
+  "name": "Edifici a prop del carrer de Blai",
+  "by": "enmarc4",
+  "shapeSources": [
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/scene.json",
+    "https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz",
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/road-facts.json"
+  ],
+  "notes": "Mapped outline and overall height. Open floor data show a change from 6 levels to 7 levels. Lower roof heights and plaster colors are estimates. The street indicates the vicinity only. Checked 2026-12-29.",
+  "sections": [
+    {"outline":[[41.3743069,2.1624371],[41.3742844,2.1624191],[41.374253,2.1625029],[41.374244,2.1625149],[41.3743563,2.1625867],[41.3743608,2.1625867],[41.3743967,2.1624969],[41.3743653,2.162473]],"top":21,"wall":"#e2d6bf","windows":"separate","roofColor":"#b08a74"},
+    {"outline":[[41.3743295,2.1625696],[41.3743665,2.1624739],[41.3743075,2.1624375],[41.3742859,2.1624203],[41.3742534,2.1625018],[41.3742456,2.1625127]],"base":21,"top":24.5,"wall":"#e2d6bf","windows":"separate","roofColor":"#b08a74"}
+  ]
+}

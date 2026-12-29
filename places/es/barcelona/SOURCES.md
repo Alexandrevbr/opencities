@@ -129,3 +129,25 @@ buildings, parks, trees or roads. The script checks if a more recent map
 already occupies each site. The 29 remaining houses use 54 simple parts.
 They have no OpenStreetMap building id in the scene. The builder's zero
 id keeps them anonymous. No address or business is created.
+
+### Street blocks on both sides of the avenue
+
+We compared the mapped buildings across both neighbourhoods with the open
+INSPIRE floor polygons. The [neighbourhood boundaries](https://github.com/martgnz/bcn-geodata/blob/82f880f29a3f861e514d12671713817d4a7df70b/barris/barris.geojson)
+are from Ajuntament de Barcelona, CartoBCN, via martgnz/bcn-geodata
+([CC BY and metadata](https://github.com/martgnz/bcn-geodata/blob/82f880f29a3f861e514d12671713817d4a7df70b/README.md)).
+They were used to select the area only. Checked 2026-12-29.
+
+In addition to Carrer de Salvà, 102 ordinary buildings in Sant Antoni
+and 312 in el Poble-sec have stepped roofs here. These were single
+blocks. Each keeps its original ground plan and maximum height. We used
+the floor records to distinguish lower rear extensions, upper levels set
+back from the street and internal courts. A sampled overlap of at least
+91% with one parcel was required. Edges close to the mapped boundary
+were aligned to it. We left uncertain matches unchanged. The city's own
+palette and ordinary windows keep the change to shapes and materials.
+
+Where OpenStreetMap provides an [address](about.json), the entry uses it.
+Otherwise a nearby [street](road-facts.json) gives the vicinity. The
+street does not imply a particular door or postal address. All shapes
+here are estimates. No names have been added to the city records.

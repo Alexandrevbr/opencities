@@ -1,0 +1,18 @@
+{
+  "id": "w1126967042",
+  "name": "Edifici a prop de l’avinguda de Mistral",
+  "by": "enmarc4",
+  "shapeSources": [
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/scene.json",
+    "https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz",
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/road-facts.json"
+  ],
+  "notes": "Mapped outline and overall height. Open floor data show a change from one level to 11 levels. Lower roof heights and plaster colors are estimates. The street indicates the vicinity only. Checked 2026-12-29.",
+  "sections": [
+    {"outline":[[41.3762382,2.1558398],[41.3762562,2.1558278],[41.3762113,2.1556722],[41.3760765,2.155744],[41.3761259,2.1559056],[41.3762337,2.1558458]],"top":4,"wall":"#b58a6a","windows":"separate","roofColor":"#a9a59c"},
+    {"outline":[[41.3761024,2.1558287],[41.3761322,2.1558123],[41.3761254,2.1557909],[41.3761577,2.1557713],[41.3761732,2.1558202],[41.376136,2.1558422],[41.3761393,2.1558515],[41.3761334,2.1558554],[41.3761447,2.1558952],[41.3762101,2.1558589],[41.3761625,2.1556982],[41.376077,2.1557457]],"base":4,"top":38,"wall":"#b58a6a","windows":"separate","roofColor":"#a9a59c"},
+    {"outline":[[41.3762103,2.1556727],[41.3761854,2.155686],[41.3762335,2.1558459],[41.3762373,2.155841],[41.3762562,2.1558278]],"base":4,"top":31.2,"wall":"#b58a6a","windows":"separate","roofColor":"#a9a59c"},
+    {"outline":[[41.3761625,2.1556982],[41.3762101,2.1558589],[41.3762335,2.1558459],[41.3761854,2.155686]],"base":4,"top":34.6,"wall":"#b58a6a","windows":"separate","roofColor":"#a9a59c"},
+    {"outline":[[41.3761387,2.1558326],[41.3761322,2.1558123],[41.3761024,2.1558287],[41.3761256,2.1559045],[41.3761447,2.1558952],[41.3761334,2.1558554],[41.3761393,2.1558515],[41.376136,2.1558422]],"base":4,"top":31.2,"wall":"#b58a6a","windows":"separate","roofColor":"#a9a59c"}
+  ]
+}

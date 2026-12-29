@@ -1,0 +1,15 @@
+{
+  "id": "r15085146",
+  "name": "8 Carrer del Comte Borrell",
+  "by": "enmarc4",
+  "shapeSources": [
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/scene.json",
+    "https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz",
+    "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/about.json"
+  ],
+  "notes": "Mapped outline and overall height. Open floor data show a change from 6 levels to 8 levels. Lower roof heights and plaster colors are estimates. Checked 2026-12-29.",
+  "sections": [
+    {"outline":[[41.3761529,2.1646881],[41.3761259,2.1646521],[41.3759463,2.1646581],[41.3756992,2.1649814],[41.3757531,2.1650532],[41.3757711,2.1650293],[41.375816,2.1650832],[41.3757936,2.1651131],[41.375816,2.165143],[41.375852,2.1651011],[41.3758385,2.1650832],[41.3759193,2.1649814],[41.3759463,2.1649395],[41.3759822,2.1648976],[41.3759912,2.1649096],[41.3760676,2.1648078]],"top":21,"wall":"#d5cfc2","windows":"separate","roofColor":"#b9a592"},
+    {"outline":[[41.3759457,2.1649405],[41.375981,2.164899],[41.3759672,2.1648804],[41.3759689,2.164878],[41.3759263,2.1648204],[41.3759463,2.1647943],[41.3759885,2.1648519],[41.3760461,2.1647763],[41.3760689,2.1648059],[41.3761529,2.1646881],[41.3761243,2.1646522],[41.3759463,2.1646581],[41.3757426,2.1649247],[41.3758504,2.1650682]],"base":21,"top":28,"wall":"#d5cfc2","windows":"separate","roofColor":"#b9a592"}
+  ]
+}
