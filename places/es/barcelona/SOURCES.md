@@ -36,3 +36,38 @@ come from the `missing` rows of the earlier OpenStreetMap survey of this street.
 | 90 | [w1278066409](https://www.openstreetmap.org/way/1278066409) |
 | 91 | [w1276474501](https://www.openstreetmap.org/way/1276474501) |
 | 92 | [w1278066418](https://www.openstreetmap.org/way/1278066418) |
+
+### Street walls, roofs and openings
+
+The [91 mapped entrances](https://github.com/enmarc4/opencities/blob/417bef94fded41b919e1abb0e4bbfa92b244f2f0/site/scripts/art/salva.json#L2-L94)
+refer to 90 building outlines. Numbers 23 and 25 share one. Only the
+entrance coordinates and the six missing footprints from this survey are
+used here. No photographs, tracings, descriptions of individual doors
+or business signs are used. The existing [street data](street.json)
+locate shops. A few have a plain dark opening on the street. OpenCities
+draws the windows. The position of a doorway comes from the entrance,
+but its size, the plaster, stone and roof colors are estimates.
+
+The [open building parts](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz)
+from the Dirección General del Catastro INSPIRE building dataset,
+December 2026, are used for changes of level and setbacks. The data are
+available through orbitaloop/barcelona-3d. See the [credits](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/docs/credits/city.md),
+[file format](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/docs/DATA.md)
+and [height estimation](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/pipeline/buildings.py).
+These are transformed open data. This map is neither cadastral cartography
+nor official cadastral information. We estimate heights from the floor
+counts using OpenCities' 3.4 m per level and 0.6 m for the roof, with small
+adjustments for different parts. These are not measurements. Sources checked
+2026-12-29.
+
+* **13** has a frontage about 12 m wide. The four-level middle section
+  is about 4.7 m wide. Both two-level flanks step down to the one-level
+  rear. The small side recess stays open. The plain doorway is just left
+  of the middle of the street wall. A shallow horizontal band suggests
+  the old front.
+* **17** has five floors facing the street, a small light well and a
+  single-storey extension.
+* **19** steps up from six levels to seven behind the street line, then
+  down again at the rear.
+* **20** is a six-level block with a two-level rear wing. Its street wall
+  has plain windows and a simple doorway.
