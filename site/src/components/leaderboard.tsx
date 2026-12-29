@@ -2,11 +2,11 @@
 import Image, { getImageProps } from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Listed } from "@/lib/brand";
+import { type Listed, plain, textOf } from "@/lib/brand";
 import type { Columns } from "@/lib/columns";
 import type { Change } from "@/lib/contributors";
 import { localeOf, pathOf } from "@/lib/language";
-import { type Leader, onMap, type Ranking, RANKINGS, ranked, type Type, typeOf, TYPES } from "@/lib/leaders";
+import { type Leader, matches, onMap, type Ranking, RANKINGS, ranked, type Type, typeOf, TYPES } from "@/lib/leaders";
 import { pagesIn } from "@/lib/paging";
 import { useDid } from "./did";
 import { Footer, Header } from "./header";
@@ -31,6 +31,12 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
   const byId = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]), adder = useMemo(() => new Map(leaders.flatMap((l) => Object.keys(l.made.places).map((id) => [id, l.user] as const))), [leaders]);
   // The days on which places were added, for the slider that shows the map grow.
   const span = useMemo(() => { const all = places.flatMap((p) => (p.added ? [Date.parse(p.added) / 864e5] : [])); return { from: Math.min(...all), to: Math.max(...all) }; }, [places]);
+
+  // The names of the buildings load when someone goes to the search, so the page opens without them.
+  const [names, setNames] = useState<Record<string, string> | null>(null), asked = useRef(false);
+  const askNames = () => { if (asked.current) return; asked.current = true; void fetch("/api/contributors/names").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(setNames).catch(() => { asked.current = false; }); };
+  /** What finds each change, by its path: its place, its title and its buildings. Made at the first search. */
+  const searching = Boolean(search.trim()), texts = useMemo(() => new Map(!searching ? [] : changes.map((c) => { const place = c.place ? byId.get(c.place) : undefined; return [c.path, `${place ? textOf(place) : ""} ${plain(`${c.title ?? ""} ${names?.[c.path] ?? ""}`)}`] as const; })), [searching, changes, byId, names]);
 
   // The time now is only known in the browser.
   useEffect(() => { setNow(Date.now()); }, []);
@@ -60,8 +66,9 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
     const minutes = Math.max(1, Math.round((now - Date.parse(when)) / 60_000)), say = new Intl.RelativeTimeFormat(locale, { style: "short", numeric: "auto" });
     return minutes < 60 ? say.format(-minutes, "minute") : minutes < 1440 ? say.format(-Math.round(minutes / 60), "hour") : say.format(-Math.round(minutes / 1440), "day");
   };
-  const theirs = who ? changes.filter((c) => c.user.toLowerCase() === who) : [], one = theirs[0]?.user, sought = search.trim().toLowerCase(), named = (x: { user: string }) => x.user.toLowerCase().includes(sought);
-  const found = one ? theirs : tab === "recent" ? changes.filter((c) => named(c) && (type === "all" || typeOf(c) === type)) : ranked(leaders, tab).filter(named);
+  const theirs = who ? changes.filter((c) => c.user.toLowerCase() === who) : [], one = theirs[0]?.user;
+  const builtBy = (l: Leader) => changes.filter((c) => c.did && c.user === l.user).map((c) => texts.get(c.path)).join(" "), placesOf = (l: Leader, by: Ranking) => Object.keys(l.made[by]).flatMap((id) => { const p = byId.get(id); return p ? [textOf(p)] : []; }).join(" ");
+  const found = one ? theirs : tab === "recent" ? changes.filter((c) => (type === "all" || typeOf(c) === type) && (!searching || matches(c.user, texts.get(c.path)!, search))) : ranked(leaders, tab).filter((l) => !searching || matches(l.user, `${placesOf(l, tab)} ${tab === "custom" ? builtBy(l) : ""}`, search));
   const rows = found.slice(page * EACH, (page + 1) * EACH).map((x): Row => {
     if ("path" in x) {
       const place = x.place ? byId.get(x.place) : undefined;
@@ -90,7 +97,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
 
   const address = (to: Tab) => history.replaceState(null, "", to === "recent" ? location.pathname : `${location.pathname}?by=${to}`);
   const choose = (to: Tab) => { setTab(to); setPage(0); setOpen(null); address(to); };
-  const seek = (words: string) => { setSearch(words); setPage(0); setOpen(null); };
+  const seek = (words: string) => { askNames(); setSearch(words); setPage(0); setOpen(null); };
   const narrow = (to: Type | "all") => { setType(to); setPage(0); setOpen(null); };
   /** Opens everything one person did, at an address they can share. */
   const visit = (user: string) => { history.pushState(null, "", `${location.pathname}${location.search}#${user}`); setWho(user.toLowerCase()); setPage(0); setOpen(null); setGrowing(false); setDay(null); top.current?.scrollIntoView(); };
@@ -126,7 +133,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
             {TABS.map((x) => <button key={x} aria-pressed={x === tab} onClick={() => choose(x)} className={`min-h-12 shrink-0 border-b-3 text-base font-semibold sm:text-lg whitespace-nowrap ${x === tab ? "border-[#f3c56b]" : "border-transparent text-muted hover:text-ink"}`}>{t(x === "recent" ? "people.recent" : `leaders.by.${x}`)}</button>)}
           </div>
           <div className="flex gap-2">
-            <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onChange={(e) => seek(e.target.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-line bg-page px-4 max-sm:px-3 max-sm:text-base" />
+            <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onFocus={askNames} onChange={(e) => seek(e.target.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-line bg-page px-4 max-sm:px-3 max-sm:text-base" />
             {tab === "recent" && <select aria-label={t("fact.type")} value={type} onChange={(e) => narrow(e.target.value as Type | "all")} className="h-12 max-w-[60%] shrink-0 rounded-lg border border-line bg-page px-3 max-sm:field-sizing-content max-sm:text-base">
               <option value="all">{t("kind.all")}</option>
               {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
