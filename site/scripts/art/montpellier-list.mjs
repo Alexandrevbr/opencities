@@ -8,6 +8,7 @@ export const OLD = {
   ...old("house", STONE, TILE, "r23500 r23498 r1226892 w75264144 w75278752 r3697410 r3728883 w75320415 w75320800 w1482603683 w75320942 w75782393 w75320458 w76169903"),
   w75280506: { kind: "house", wall: STONE, roof: TILE, name: "Hôtel Saint-Côme", ...photo("Ccimontpellier2.JPG") },
   r2273067: { kind: "house", wall: WARM, roof: TILE, ...photo("Ursulinesmontpellier.jpg") },
+  r1226946: { kind: "house", wall: "#cfba8f", roof: TILE, by: "camilleroux" },
   w8104589: { kind: "hall", wall: "#cfc8b8", roof: ZINC, ...photo("Montpellier - Halles Castellane.jpg") },
   w26576910: { kind: "house", wall: PALE, roof: ZINC, ...photo("Pavillon populaire montpellier.jpg") },
   w75264033: { kind: "none", wall: PALE, roof: ZINC },
