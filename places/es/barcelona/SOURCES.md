@@ -39,10 +39,10 @@ come from the `missing` rows of the earlier OpenStreetMap survey of this street.
 
 ### Street walls, roofs and openings
 
-The [91 mapped entrances](https://github.com/enmarc4/opencities/blob/417bef94fded41b919e1abb0e4bbfa92b244f2f0/site/scripts/art/salva.json#L2-L94)
+The [91 mapped entrances](#carrer-de-salvà-entrance-positions)
 refer to 90 building outlines. Numbers 23 and 25 share one. Only the
-entrance coordinates and the six missing footprints from this survey are
-used here. No photographs, tracings, descriptions of individual doors
+house numbers, map ids, entrance coordinates and six missing outlines
+from the OpenStreetMap survey are used here. No photographs, tracings, descriptions of individual doors
 or business signs are used. The existing [street data](street.json)
 locate shops. A few have a plain dark opening on the street. OpenCities
 draws the windows. The position of a doorway comes from the entrance,
@@ -204,8 +204,8 @@ on Floridablanca, a theatre door at the north end of the building on
 Muntaner, and the former brewery at 41 Ronda de Sant Antoni. The point
 for the brewery is just across the line between two plots. The
 [address](about.json) places it at 41. The two adjacent fronts keep
-separate roof lines. The mapped building at 2 Muntaner also contains
-the venue marked at 4. We left the building record alone.
+separate roof lines. The theatre point marked 4 Muntaner lands by the wall of the
+building listed at 2. We left the building record alone.
 
 The [cinema record](facts.json) gives 25 m. The floor survey has one
 level in the two parts of the hall. We kept the recorded height and a
@@ -229,3 +229,106 @@ on the stepped buildings above. A shop point is not a survey of a door.
 We used plain rectangles and estimated their exact positions, widths,
 heights and colors. No trade names or lettering are drawn. No shop
 records were added or changed. Sources checked 2026-12-29.
+
+### Carrer de Salvà entrance positions
+
+Extract from the earlier volunteer survey of OpenStreetMap on this street.
+© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+The node numbers identify the address points, and the building ids
+give the outlines we used. Coordinates are east and north in half metres
+from the Barcelona map centre, 41.387, 2.1701. The map projects these
+with the same scale as `scene.json`. Checked 2026-12-29.
+
+| Number | Node | Building | East | North |
+| --- | --- | --- | ---: | ---: |
+| 1 | n11850651848 | r17519386 | -552.6 | -2759.1 |
+| 3 | n6033605286 | w1276469521 | -558.9 | -2784.1 |
+| 4-2 | n11962118883 | w1278064994 | -573.4 | -2753 |
+| 5 | n11850651770 | r17519379 | -570 | -2793.7 |
+| 7 | n11966051834 | w1276469436 | -576.3 | -2809.7 |
+| 8-6 | n11962118878 | r17537105 | -587.7 | -2781.6 |
+| 9 | n11850651397 | r17519370 | -587.3 | -2828 |
+| 10 | n11865544880 | r17537108 | -598.3 | -2807.6 |
+| 11 | n11966024159 | r17519382 | -593.8 | -2844.5 |
+| 12 | n11962108645 | r17537106 | -607.6 | -2821.3 |
+| 13 | n11850651774 | r17519377 | -602.6 | -2858.4 |
+| 14 | n11865544879 | w1278065029 | -615 | -2840.7 |
+| 15 | n11966051816 | r17519373 | -612.6 | -2881.8 |
+| 16 | n11865544881 | r17537107 | -622.4 | -2855.4 |
+| 17 | n11850651876 | w1276469456 | -623.8 | -2900.6 |
+| 18 | n11865545159 | w1278065028 | -629.2 | -2869 |
+| 19 | n11850651708 | r17519369 | -634.3 | -2921.4 |
+| 20 | n11865545151 | w1278065140 | -636.7 | -2883.8 |
+| 21 | n11850651795 | w1276469527 | -648 | -2948.7 |
+| 22 | n3979813162 | r17537111 | -649.5 | -2901.6 |
+| 23 | n4903475306 | w1276469505 | -669.4 | -2991.5 |
+| 24 | n11962118897 | w1278065025 | -658.1 | -2921.3 |
+| 25 | n11850651789 | w1276469505 | -671.2 | -2994.7 |
+| 26 | n11962118914 | w1278065094 | -666.7 | -2938.4 |
+| 27 | n11966024147 | r17519372 | -679.3 | -3014.6 |
+| 28 | n11962118877 | w1278065043 | -679.8 | -2964.4 |
+| 29 | n11966051803 | r17519367 | -687.3 | -3030.4 |
+| 30 | n11865545082 | r17537115 | -692.5 | -2994.6 |
+| 31 | n11850651792 | w1276469507 | -695.6 | -3043.1 |
+| 32 | n11865545086 | w1278065105 | -706.1 | -3021.6 |
+| 33 | n11850651852 | r17519378 | -703.1 | -3058 |
+| 34 | n11865545084 | w1278065103 | -713.6 | -3036.5 |
+| 35 | n11850661953 | w1276471321 | -721.9 | -3096.1 |
+| 36 | n11865545116 | w1278065146 | -721.3 | -3051.7 |
+| 37 | n11850661742 | r17519398 | -732.9 | -3117.7 |
+| 38 | n11962108653 | r17537127 | -742.9 | -3090.2 |
+| 39 | n11850661811 | w1276471292 | -740.8 | -3133.3 |
+| 40 | n11962108648 | w1278065362 | -751.5 | -3107.2 |
+| 41 | n11850661806 | w1276471383 | -746.1 | -3143.8 |
+| 42 | n3979758048 | w1278065390 | -772 | -3127.8 |
+| 43 | n11966024150 | w1276471357 | -750.4 | -3156 |
+| 44 | n11865546910 | w1278065429 | -767.4 | -3142.9 |
+| 45 | n11966051838 | w1276471373 | -755.4 | -3165.9 |
+| 46 | n11865546877 | r17537124 | -774.3 | -3156.5 |
+| 47 | n11966051871 | r17519395 | -761.1 | -3177.2 |
+| 48 | n11865546868 | w1278065394 | -783.1 | -3174 |
+| 49 | n11966051885 | w1276471338 | -766.2 | -3187.2 |
+| 50 | n11865546891 | w1278065400 | -791.2 | -3189.9 |
+| 51 | n11966024166 | w1276471326 | -771.6 | -3197.9 |
+| 52 | n11962118881 | w1278065387 | -796.5 | -3196.4 |
+| 53 | n11850661504 | r17519397 | -778.7 | -3208.3 |
+| 54 | n11865546913 | r17537123 | -803.3 | -3214 |
+| 55 | n11850661965 | w1276471331 | -783.9 | -3218.5 |
+| 56 | n11962118901 | w1278065870 | -815.7 | -3249.3 |
+| 57 | n11966051780 | w1276472863 | -794.7 | -3258 |
+| 58 | n11962118919 | w1278065903 | -820.4 | -3267.3 |
+| 59 | n11966051791 | r17519415 | -799.5 | -3276.5 |
+| 60 | n11865551725 | w1278065872 | -822.6 | -3282.1 |
+| 61 | n11966051856 | r17519420 | -804 | -3293.4 |
+| 62 | n11865551727 | w1278065902 | -825.7 | -3293.6 |
+| 63 | n11850670798 | w1276472865 | -809 | -3305.6 |
+| 64 | n11865551651 | w1278065897 | -828.6 | -3304.9 |
+| 65 | n11850671012 | w1276472887 | -812.1 | -3317.4 |
+| 66 | n11865551748 | w1278065887 | -832.7 | -3320.4 |
+| 67 | n11850670920 | w1276472890 | -815 | -3328.2 |
+| 68 | n11865551674 | w1278065877 | -836.6 | -3335 |
+| 69 | n11966051861 | w1276472919 | -816.8 | -3342 |
+| 70 | n11962108665 | w1278065894 | -841.8 | -3347.8 |
+| 71 | n11850670908 | w1276472893 | -821.2 | -3351.7 |
+| 72 | n11962108649 | w1278065876 | -846.7 | -3366.3 |
+| 73 | n11850670987 | r17519418 | -825.3 | -3367.5 |
+| 74 | n11962108660 | w1278066381 | -857.1 | -3404.8 |
+| 75 | n11850680876 | w1276474492 | -836.9 | -3411.4 |
+| 76 | n11865556099 | r17537132 | -862.2 | -3431.4 |
+| 77 | n11850680875 | w1276474529 | -843 | -3434.2 |
+| 79 | n11964905188 | w1276474469 | -845.9 | -3452.1 |
+| 80-78 | n11962118889 | w1278066360 | -869.7 | -3452.3 |
+| 81 | n11964905183 | w1276474502 | -849.7 | -3466.3 |
+| 83 | n11964905180 | w1276474504 | -855.1 | -3487 |
+| 84-82 | n11962118925 | r17537133 | -875.7 | -3475.1 |
+| 85 | n11964905197 | w1276474503 | -859.3 | -3502.9 |
+| 87 | n11850680917 | w1276474507 | -863.1 | -3510.3 |
+| 88-86 | n11962118921 | w1278066404 | -881.7 | -3497.2 |
+| 89 | n11850662026 | w1276474514 | -866.1 | -3521.5 |
+| 90 | n11865556170 | w1278066409 | -884.5 | -3515.6 |
+| 91 | n11964905195 | w1276474501 | -869 | -3539.6 |
+| 92 | n11962108643 | w1278066418 | -889.4 | -3525.7 |
+| 93 | n11964905190 | w1276474530 | -873.6 | -3557 |
+| 94 | n11865556183 | w1278066413 | -890.6 | -3538.6 |
+| 95 | n11964905176 | w1276474509 | -876.4 | -3567.8 |
+| 96 | n11865556041 | w1278066417 | -894.7 | -3553.8 |

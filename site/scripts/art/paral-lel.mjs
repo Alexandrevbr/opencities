@@ -63,7 +63,7 @@ function landmark(id, building, name, [x, y]) {
     }));
     const model = {
       id, building, name, at: [lat, lon], by: "enmarc4", license: "MIT",
-      source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/paral-lel.mjs",
+      source: "https://github.com/enmarc4/opencities/blob/2f530a244242fbed77a118c6e12262efb129a7aa/site/scripts/art/paral-lel.mjs",
       notes: notes + " References checked 2026-12-29 in SOURCES.md.",
       ...options, corners, faces: [...groups.values()],
     };

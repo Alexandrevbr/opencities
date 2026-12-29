@@ -8,7 +8,7 @@
   ],
   "by": "enmarc4",
   "license": "MIT",
-  "source": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/paral-lel.mjs",
+  "source": "https://github.com/enmarc4/opencities/blob/2f530a244242fbed77a118c6e12262efb129a7aa/site/scripts/art/paral-lel.mjs",
   "notes": "The two mapped footprints give the outer bank and stage. The orchestra, fourteen broad tiers, risers and stage height are estimates on the existing terrain. References checked 2026-12-29 in SOURCES.md.",
   "replaces": [
     "w1094217603"
