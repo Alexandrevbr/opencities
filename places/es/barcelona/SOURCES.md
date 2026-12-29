@@ -17,3 +17,22 @@ The [local extract](https://api.openstreetmap.org/api/0.6/map?bbox=2.1655,41.373
 ## Carrer de Salvà
 
 The [steps to Passeig de l’Exposició](https://www.openstreetmap.org/way/753439997) follow the mapped route with handrails. The width, finish and spacing of the posts are estimates. The number of treads follows the change in ground height, with a target rise of 16 cm per step.
+
+## Carrer de Salvà footprints
+
+OpenStreetMap contributors, ODbL. Checked 2026-12-29. The December 2026
+Barcelona map keeps 44,200 buildings. Six mapped houses on this street
+were below the cut. After rebuilding the city, run
+`node site/scripts/art/salva-infill.mjs` from the repository root.
+It restores only outlines that are still missing and keeps the original
+building order. The [six outlines and level counts](../../../site/scripts/art/salva-infill.mjs)
+come from the `missing` rows of the earlier OpenStreetMap survey of this street.
+
+| Number | OpenStreetMap element |
+| --- | --- |
+| 13 | [r17519377](https://www.openstreetmap.org/relation/17519377) |
+| 79 | [w1276474469](https://www.openstreetmap.org/way/1276474469) |
+| 81 | [w1276474502](https://www.openstreetmap.org/way/1276474502) |
+| 90 | [w1278066409](https://www.openstreetmap.org/way/1278066409) |
+| 91 | [w1276474501](https://www.openstreetmap.org/way/1276474501) |
+| 92 | [w1278066418](https://www.openstreetmap.org/way/1278066418) |
