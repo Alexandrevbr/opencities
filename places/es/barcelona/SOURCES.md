@@ -196,3 +196,20 @@ estimates. The modern buildings use simple shapes throughout.
   from its hall. We used simple volumes and estimated roof profiles.
 
 OpenStreetMap and INSPIRE credits are given above. Checked 2026-12-29.
+
+### Along the Ronda, Floridablanca, Calàbria and Rocafort
+
+[The mapped entrances and venues](street.json) locate the Renoir cinema
+on Floridablanca, a theatre door at the north end of the building on
+Muntaner, and the former brewery at 41 Ronda de Sant Antoni. The point
+for the brewery is just across the line between two plots. The
+[address](about.json) places it at 41. The two adjacent fronts keep
+separate roof lines. The mapped building at 2 Muntaner also contains
+the venue marked at 4. We left the building record alone.
+
+The [cinema record](facts.json) gives 25 m. The floor survey has one
+level in the two parts of the hall. We kept the recorded height and a
+plain upper wall. For Calàbria 66–78, Rocafort 42 and the buildings on
+Vilamarí and Plaça de la Universitat, we kept the original overall
+heights and used the open floor survey to locate lower sections.
+Doors, canopies, openings and colors are estimates. Checked 2026-12-29.
