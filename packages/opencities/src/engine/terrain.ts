@@ -28,7 +28,7 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
   };
 
   // Large terrain is built a few rows at a time. Both paths write exactly the same buffers.
-  function* exactSteps({ x0, z0, x1, z1 }: Bounds, compact = false) {
+  function* exactSteps({ x0, z0, x1, z1 }: Bounds, compact = false, bands?: THREE.BufferGeometry[]) {
     const width = x1 - x0 + 1, depth = z1 - z0 + 1, n = fine?.across ?? 1, w = n + 1;
     const inside: [number, number][] = [];
     if (finer?.size) {
@@ -45,20 +45,31 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
     }
     const corners = width * depth + inside.length * w * w;
     const positions = new Float32Array(corners * 3), normals = new Float32Array(positions.length);
-    const indices = new (compact && corners < 65536 ? Uint16Array : Uint32Array)(((width - 1) * (depth - 1) + inside.length * (n * n - 1)) * 6);
-    let k = 0, next = width * depth, slot = 0;
+    // A whole city can have a multi-megabyte index buffer. Keep adjacent rows
+    // together, sharing the border vertices and their final normals. Each band
+    // then fits 16-bit indices, with 65535 reserved for WebGL primitive restart.
+    const split = bands && corners > 65535 && width * 2 <= 65535 && w * w <= 65535;
+    const indices = new (split || (compact && corners < 65536) ? Uint16Array : Uint32Array)(((width - 1) * (depth - 1) + inside.length * (n * n - 1)) * 6);
+    let k = 0, next = width * depth, slot = 0, base = 0, start = 0;
+    const band = (end: number) => geometryOf(positions.subarray(3 * base, 3 * end), normals.subarray(3 * base, 3 * end), indices.subarray(start, k));
+    function cut(end: number, from: number) {
+      if (k > start) bands!.push(band(end));
+      base = from;
+      start = k;
+    }
     for (let j = 0; j < depth; j++) {
       if (j && j % 32 === 0) yield;
+      if (split && j + 1 < depth && (j + 2) * width - base > 65535) cut((j + 1) * width, j * width);
       for (let i = 0; i < width; i++) {
         const a = j * width + i;
         vertex(positions, normals, a * 3, x0 + i, z0 + j);
         if (i + 1 === width || j + 1 === depth) continue;
         if (slot < inside.length && inside[slot][0] === x0 + i && inside[slot][1] === z0 + j) { slot++; continue; }
-        const d = a + width;
-        indices[k++] = a;
+        const c = a - base, d = c + width;
+        indices[k++] = c;
         indices[k++] = d;
-        indices[k++] = a + 1;
-        indices[k++] = a + 1;
+        indices[k++] = c + 1;
+        indices[k++] = c + 1;
         indices[k++] = d;
         indices[k++] = d + 1;
       }
@@ -81,6 +92,7 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
     }
     for (let h = 0; h < inside.length; h++) {
       if (h % 192 === 0) yield;
+      if (split && next + w * w - base > 65535) cut(next, next);
       const [i, j] = inside[h];
       const square = j * across + i, own = finer!.get(square)!;
       // Heights one small step past the square come from the next one, so the light doesn't break at its sides.
@@ -91,11 +103,11 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
         return (at(i + side, j + down) * (1 - u) + at(i + side + 1, j + down) * u) * (1 - v) + (at(i + side, j + down + 1) * (1 - u) + at(i + side + 1, j + down + 1) * u) * v;
       };
       for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) {
-        const r = b * w + a, c = next + r;
+        const r = b * w + a, c = next + r - base;
         const x = (a ? own[r - 1] : outside(-1, b)) - (a < n ? own[r + 1] : outside(w, b));
         const z = (b ? own[r - w] : outside(a, -1)) - (b < n ? own[r + w] : outside(a, w));
         const long = Math.hypot(x, 2 * small, z);
-        const p = c * 3;
+        const p = (next + r) * 3;
         positions[p] = (i + a / n) * cell - half; positions[p + 1] = own[r]; positions[p + 2] = (j + b / n) * cell - half;
         normals[p] = x / long; normals[p + 1] = (2 * small) / long; normals[p + 2] = z / long;
         if (a === n || b === n) continue;
@@ -109,7 +121,7 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
       }
       next += w * w;
     }
-    return geometryOf(positions, normals, indices);
+    return split ? band(corners) : geometryOf(positions, normals, indices);
   }
 
   function exact(bounds: Bounds, compact = false) {

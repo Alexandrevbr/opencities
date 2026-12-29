@@ -135,28 +135,33 @@ export async function terrainInSteps(hills: Hills, stream: boolean, rest: () => 
   const { across, fine } = hills;
   if (stream && across > PATCH_CELLS + 1) return;
   const grid = terrainGrid(hills, heightsOf(hills), fine && finerFor(hills));
-  const steps = grid.exactSteps({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 });
+  const bands: THREE.BufferGeometry[] = [];
+  const steps = grid.exactSteps({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }, false, bands);
   let start = performance.now();
   for (;;) {
     const part = steps.next();
-    if (part.done) return part.value;
+    if (part.done) return bands.length ? [...bands, part.value] : part.value;
     if (performance.now() - start > 20) { await rest(); start = performance.now(); }
   }
 }
 
 /** The hills, wearing the map's own colors until the photos arrive. `paint` holds the flat layers in the order they are painted. */
-export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, prepared?: THREE.BufferGeometry) {
+export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, prepared?: THREE.BufferGeometry | THREE.BufferGeometry[]) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
   const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
   const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1 }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, uPaint: map, uPaintClose: middle, uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(rock && { uRock: { value: new THREE.Color(rock) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
-  const mesh = patches?.mesh ?? new THREE.Mesh(prepared ?? grid.exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }), material);
-  if (!patches) {
+  const groundMesh = (geometry: THREE.BufferGeometry) => {
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.renderOrder = 5;
     mesh.frustumCulled = false;
-  }
+    return mesh;
+  };
+  const mesh = patches?.mesh ?? (Array.isArray(prepared)
+    ? new THREE.Group().add(...prepared.map(groundMesh))
+    : groundMesh(prepared ?? grid.exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 })));
   if (below) mesh.add(below);
   let target: THREE.WebGLRenderTarget | null = null, sharper: THREE.WebGLRenderTarget | null = null;
   let closed = false;
