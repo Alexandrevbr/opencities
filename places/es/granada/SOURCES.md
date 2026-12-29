@@ -7,10 +7,12 @@
 
 ## Heights, checked on 2026-12-29
 
-- Cathedral: tower 57 m, round chancel 45 m, nave 34.5 m, aisles 26.5 m. https://catedraldegranada.com/
+- Cathedral, bell tower 57 m: https://catedraldegranada.com/arquitectura/fachada-principal/
+- Cathedral, nave 34.5 m and aisles 26.5 m: https://catedraldegranada.com/la-catedral/arquitectura-decoracion-2/la-planta-catedralicia/
+- Cathedral, round chancel 45 m: an estimate. We found that number only in a children's encyclopedia, not on the cathedral's own site.
 - Torre de Comares, 45 m: https://www.alhambra-patronato.es/en/edificios-lugares/the-chamber-of-the-ambassadors
 - Torre de la Vela, 26.8 m: https://alhambradegranada.org/en/info/alcazaba/watchtower.asp
-- Palace of Charles V, 63 m wide and 17 m high, with a court of 30 m: https://www.barcelo.com/guia-turismo/es/espana/granada/que-ver/el-palacio-de-carlos-v/. This is a travel guide, and we found no official page with the height.
+- Palace of Charles V, 63 m wide and 17 m high, with a court of 30 m: https://www.barcelo.com/guia-turismo/es/espana/granada/que-ver/el-palacio-de-carlos-v/. This is a hotel company's travel guide, and we found no official page with the height.
 - Every other height in `buildings/` is an estimate, and its `notes` say so.
 
 ## Photos we looked at, all on Wikimedia Commons

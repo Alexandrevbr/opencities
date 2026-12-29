@@ -7,7 +7,7 @@
   "https://www.openstreetmap.org/relation/5429567",
   "https://www.openstreetmap.org/way/1477490713"
  ],
- "notes": "Plan, cloister and the places of the bell tower and the two lanterns come from OpenStreetMap. Heights, roofs, windows and colors are estimated from the photo.",
+ "notes": "Plan, cloister and the places of the bell tower and the two lanterns come from OpenStreetMap. The block under the second lantern, all heights, roofs, windows and colors are estimated from the photo.",
  "sections": [
   {
    "outline": [
@@ -797,6 +797,32 @@
    "windows": "none",
    "roof": "pointed",
    "roofHeight": 3.2,
+   "roofColor": "#a87450"
+  },
+  {
+   "outline": [
+    [
+     37.1920228,
+     -3.5993806
+    ],
+    [
+     37.1921486,
+     -3.5993468
+    ],
+    [
+     37.1921261,
+     -3.5991946
+    ],
+    [
+     37.1920013,
+     -3.5992284
+    ]
+   ],
+   "top": 17,
+   "wall": "#cfae86",
+   "windows": "none",
+   "roof": "pointed",
+   "roofHeight": 4.2,
    "roofColor": "#a87450"
   },
   {

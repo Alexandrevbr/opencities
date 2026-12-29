@@ -5,12 +5,12 @@
  "facts": {
   "height": {
    "value": 57,
-   "source": "https://catedraldegranada.com/",
+   "source": "https://catedraldegranada.com/arquitectura/fachada-principal/",
    "checked": "2026-12-29"
   }
  },
  "shapeSources": [
-  "https://catedraldegranada.com/",
+  "https://catedraldegranada.com/arquitectura/fachada-principal/",
   "https://commons.wikimedia.org/wiki/File:Granada_cathedral_-_bell_tower.jpg",
   "https://www.openstreetmap.org/way/438126631"
  ],

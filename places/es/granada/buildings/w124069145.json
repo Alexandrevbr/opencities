@@ -2,20 +2,13 @@
  "id": "w124069145",
  "name": "Catedral de Granada",
  "by": "ajcontreras",
- "facts": {
-  "height": {
-   "value": 45,
-   "source": "https://catedraldegranada.com/",
-   "checked": "2026-12-29"
-  }
- },
  "shapeSources": [
-  "https://catedraldegranada.com/",
+  "https://catedraldegranada.com/la-catedral/arquitectura-decoracion-2/la-planta-catedralicia/",
   "https://commons.wikimedia.org/wiki/File:Granada_cathedral_from_mirador_San_Cristobal_Spain.jpg",
   "https://www.openstreetmap.org/way/124069145",
   "https://www.openstreetmap.org/way/438126632"
  ],
- "notes": "The cathedral's site gives the heights of the round chancel (45 m), the nave (34.5 m) and the aisles (26.5 m). The bell tower is a building of its own on the map. Side chapels, buttresses, openings, the west front and the colors are estimated from photos.",
+ "notes": "The cathedral's site gives the heights of the nave (34.5 m) and the aisles (26.5 m). The 45 m of the round chancel are an estimate: we found that number only in a children's encyclopedia. The bell tower is a building of its own on the map. Side chapels, buttresses, openings, the west front and the colors are estimated from photos.",
  "sections": [
   {
    "outline": [
