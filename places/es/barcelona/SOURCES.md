@@ -176,3 +176,23 @@ Sant Salvador d'Horta and Espai Bombers. Several small buildings by
 the Grec and the pavilion by the fountains were tall blocks. We used
 the floor counts to lower them. Roofs, openings and finishes are
 estimates. The modern buildings use simple shapes throughout.
+
+### From Plaça d'Espanya to Montjuïc
+
+* The three arms of the [fountain](scene.json) were drawn as a solid
+  21 m wall. The arms are low and only the centre reaches 21 m. The
+  simple stone and bronze shapes omit the sculpture.
+* The [Palau Nacional](facts.json) keeps the mapped outline and the two
+  open courts. The INSPIRE parts locate the oval hall and the four
+  corners of the main range. The [landmark list](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/pipeline/landmarks_list.py)
+  suggests 58 m and the orientation of the building. We drew the hall,
+  the stepped towers, the two lower domes and the main dome with plain
+  sections. Their other dimensions, spacing and colors are estimates.
+* On the hillside we kept the mapped heights of the archaeology museum,
+  the chapel of Santa Madrona and the lighthouse. The small octagon
+  locates the lantern on the lighthouse. Floor counts in the open
+  survey separate the low wings of the Fundació Joan Miró from the high
+  part by the avenue and the side block of the Palau Municipal d'Esports
+  from its hall. We used simple volumes and estimated roof profiles.
+
+OpenStreetMap and INSPIRE credits are given above. Checked 2026-12-29.
