@@ -213,3 +213,19 @@ plain upper wall. For Calàbria 66–78, Rocafort 42 and the buildings on
 Vilamarí and Plaça de la Universitat, we kept the original overall
 heights and used the open floor survey to locate lower sections.
 Doors, canopies, openings and colors are estimates. Checked 2026-12-29.
+
+### Ground floors
+
+We used [street.json](street.json) to locate premises on both sides
+of the Paral·lel. Each point used is inside one building, close to a
+wall facing a [mapped street](road-facts.json). We checked that the
+street and number agreed where we had both addresses. We left out
+indoor and upper-level premises, uncertain matches and points too close
+together. The notes in each file give the map ids of the points used.
+
+This gives 112 shopfronts in Sant Antoni and 72 in el Poble-sec, on
+164 buildings, in addition to the work on Carrer de Salvà. Forty are
+on the stepped buildings above. A shop point is not a survey of a door.
+We used plain rectangles and estimated their exact positions, widths,
+heights and colors. No trade names or lettering are drawn. No shop
+records were added or changed. Sources checked 2026-12-29.
