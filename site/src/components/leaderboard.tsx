@@ -126,8 +126,8 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
             {TABS.map((x) => <button key={x} aria-pressed={x === tab} onClick={() => choose(x)} className={`min-h-12 shrink-0 border-b-3 text-base font-semibold sm:text-lg whitespace-nowrap ${x === tab ? "border-[#f3c56b]" : "border-transparent text-muted hover:text-ink"}`}>{t(x === "recent" ? "people.recent" : `leaders.by.${x}`)}</button>)}
           </div>
           <div className="flex gap-2">
-            <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onChange={(e) => seek(e.target.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-line bg-page px-4" />
-            {tab === "recent" && <select aria-label={t("fact.type")} value={type} onChange={(e) => narrow(e.target.value as Type | "all")} className="h-12 max-w-[45%] shrink-0 rounded-lg border border-line bg-page px-3">
+            <input type="search" aria-label={t("people.find")} placeholder={t("people.find")} value={search} onChange={(e) => seek(e.target.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-line bg-page px-4 max-sm:px-3 max-sm:text-base" />
+            {tab === "recent" && <select aria-label={t("fact.type")} value={type} onChange={(e) => narrow(e.target.value as Type | "all")} className="h-12 max-w-[60%] shrink-0 rounded-lg border border-line bg-page px-3 max-sm:field-sizing-content max-sm:text-base">
               <option value="all">{t("kind.all")}</option>
               {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
             </select>}

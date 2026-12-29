@@ -148,9 +148,9 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     columns.instanceMatrix.needsUpdate = paint.needsUpdate = true;
     renderer.render(scene, camera);
     // Names, wherever there is room. The one being pointed out comes first.
-    const used: [number, number, number][] = [], top = 64;
+    const used: [number, number, number][] = [], top = 96;
     let k = 0;
-    // Up close every place in view may have its name, because the ground is only a blur there.
+    // Up close every place in view may have its name, because the ground says little there.
     for (const i of new Set([...(lit !== null ? [lit] : []), ...order, ...(grow < 0.3 ? spots.keys() : [])])) {
       if (k >= (width < 700 ? 4 : tags.length)) break;
       if (lit4.getW(i) === 0) continue;
