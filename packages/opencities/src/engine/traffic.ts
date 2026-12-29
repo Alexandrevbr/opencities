@@ -30,6 +30,18 @@ export const lightAt = (round: number, first: boolean) => { const t = (round + (
 const LEFT = new Set("ag ai au bb bd bm bn bs bt bw cc ck cx cy dm fj fk gb gd gg gy hk id ie im in jm je jp ke ki kn ky lc lk ls mo ms mt mu mv mw my mz na nf np nr nu nz pg pk pn sb sc sg sh sr sz tc th tk tl to tt tv tz ug vc vg vi ws za zm zw".split(" "));
 export const drivesLeft = (id: string) => LEFT.has(id.split("/")[0]);
 
+/** Keep the same traffic route across a short, measured narrowing. The
+ * nine-meter class identifies the joined street. The curbs use the surveyed width. */
+export function trafficLines(roads: Road[], through?: number[]): Road[] {
+  if (!through?.length) return roads;
+  const lines = roads.slice();
+  for (const i of through) {
+    const road = roads[i];
+    if (road && road[0] >= 8 && road[0] < 9) lines[i] = [9, ...road.slice(1)];
+  }
+  return lines;
+}
+
 /** Joins pieces of the same street end to end, so cars can follow it. The map often splits a street at every crossing. One-way streets keep their direction, so they only join one that goes on the same way. After that they also follow the traffic around corners, such as those of a square. */
 export const joined = (roads: Road[], oneWay = false): Road[] => (oneWay ? join(join(roads, 0.8, true), -0.2, true) : join(roads, 0.8, false));
 /** `least` is how straight on the next piece has to go: 1 is dead ahead, and 0 a right angle. */

@@ -6,7 +6,7 @@ import { clipLine } from "../src/builder/shapes.mjs";
 import { signalsNear } from "../src/engine/explore/posts.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { KINDS } from "../src/engine/fleet-kinds.ts";
-import { copyTraffic, drivesLeft, fitBuses, joined, lanesOf, lightAt, moveCars, ROUND, stopsOf } from "../src/engine/traffic.ts";
+import { copyTraffic, drivesLeft, fitBuses, joined, lanesOf, lightAt, moveCars, ROUND, stopsOf, trafficLines } from "../src/engine/traffic.ts";
 
 const car = (at, speed, total = 400) => ({ points: [], lengths: [total], total, at, speed, now: Math.abs(speed), route: 0 });
 test("pieces of a street become one, and side streets stay apart", () => {
@@ -138,4 +138,14 @@ test("a handoff keeps the wheels and brake lights but never turns a car into a b
   next.kind = 5;
   assert.ok(copyTraffic([next], [old]));
   assert.deepEqual(next, old);
+});
+
+test("a surveyed narrowing keeps through traffic without widening the asphalt or including side streets", () => {
+  const roads = [[9, 0, 0, 18, 0], [8.6, 18, 0, 65, 0], [9, 65, 0, 128, 0], [8.6, 18, 0, 18, 45], [5, 65, 0, 65, 11]];
+  assert.equal(trafficLines(roads), roads);
+  const routes = trafficLines(roads, [1]);
+  assert.equal(roads[1][0], 8.6);
+  assert.equal(routes[3], roads[3]);
+  assert.equal(trafficLines(roads, [4])[4][0], 5);
+  assert.deepEqual(joined(routes.filter(([w]) => w >= 9)), [[9, 128, 0, 65, 0, 18, 0, 0, 0]]);
 });

@@ -3,7 +3,7 @@ import { FENCE_HEIGHT } from "../fence.mjs";
 import { tunnelAt, WALL_HALF, type Tunnel } from "../tunnel.ts";
 import type { Footing } from "../footing.ts";
 import type { Deck, DeckPaths, Ground } from "../hills.ts";
-import { inGate, type Solid } from "../pick.ts";
+import { inGate, type Parapet, type Solid } from "../pick.ts";
 
 const CELL = 32;
 /** How high a person can step up without jumping, in meters. */
@@ -12,6 +12,31 @@ const STEP = 0.6;
 const CLIMB = 1.6;
 type Piece = { ax: number; ay: number; az: number; bx: number; by: number; bz: number; half: number; prevX: number; prevZ: number; nextX: number; nextZ: number };
 export type World = ReturnType<typeof worldOf>;
+
+/** Slide along the coping without treating the entire roof below it as a wall. */
+function alongParapet(w: Parapet, p: { x: number; y: number; z: number }, radius: number, tall: number) {
+  const { dx, dy, dz } = w, xx = p.x - w.x, zz = p.z - w.z;
+  const length2 = dx * dx + dz * dz;
+  if (!length2) return false;
+  const t = Math.max(0, Math.min(1, (xx * dx + zz * dz) / length2)), base = w.y + t * dy;
+  if (p.y + tall <= base || p.y >= base + w.height - 0.015) return false;
+  const x = xx - t * dx, z = zz - t * dz, d = Math.hypot(x, z), reach = Math.min(w.limit, radius + w.half);
+  if (d >= reach - 1e-8) return false;
+  const scale = d > 1e-8 ? reach / d : reach / Math.sqrt(length2);
+  p.x += (d > 1e-8 ? x : -dz) * scale - x;
+  p.z += (d > 1e-8 ? z : dx) * scale - z;
+  return true;
+}
+
+/** A simplified roof can spread the top of a parapet onto its walk. Keep a person
+ * at deck level there, without bringing someone landing from above down through it. */
+function byParapet(w: Parapet, x: number, y: number, z: number, high: number) {
+  const { dx, dy, dz } = w, xx = x - w.x, zz = z - w.z;
+  const t = Math.max(0, Math.min(1, (xx * dx + zz * dz) / (dx * dx + dz * dz || 1)));
+  const base = w.y + t * dy;
+  if (Math.abs(y - base) > STEP || high <= base + STEP || high > base + w.height + STEP) return high;
+  return Math.hypot(xx - t * dx, zz - t * dz) <= w.half + 0.6 ? base : high;
+}
 
 const inside = (s: Solid, x: number, z: number) => {
   let is = false;
@@ -103,7 +128,10 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
       for (const s of at(walls, x, z)) {
         // Far below or above this roof.
         if (s.low > y + CLIMB || !inside(s, x, z)) continue;
-        const high = roof(s, x, z);
+        let high = roof(s, x, z);
+        if (s.parapets && high > y + STEP) {
+          for (const w of s.parapets) high = byParapet(w, x, y, z, high);
+        }
         if (high > up && high <= y + (s.site ? 0 : y > ground(x, z) + 2 ? CLIMB : STEP)) up = high;
       }
       return Math.max(up, bridge(x, y, z));
@@ -121,6 +149,9 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
         let moved = false, lastX = 0, lastZ = 0;
         for (const s of at(walls, p.x, p.z)) {
           if (s.low > p.y + tall || s.high + 6 <= p.y) continue;
+          if (s.parapets) for (const w of s.parapets) {
+            if (alongParapet(w, p, radius, tall)) moved = touched = true;
+          }
           let near = Infinity, nx = 0, nz = 0;
           const r = s.ring;
           for (let i = 0, j = r.length - 1; i < r.length; j = i++) {

@@ -100,6 +100,8 @@ async function create(query) {
   if (old && !old.built) throw new Error(`${place.name} was made with laser scans, and rebuilding it here would replace them with estimates. Improve its buildings instead, as described in AGENTS.md.`);
   const center = (values.at ? await spot(values.at) : place.center).map((n) => Math.round(n * 1e5) / 1e5);
   const reach = Math.min(FURTHEST, Math.max(1000, Number(values.reach) || reachOf(place)));
+  const { addStreet, requireStreetGrid } = await import("../src/builder/street.mjs");
+  requireStreetGrid(folder, old, center, reach);
   const most = Math.min(mostFor(FURTHEST), Number(values.most) || old?.most || mostFor(reach));
   // On a wide map, the sharper photos can show the sights instead of whatever lies in the middle.
   const spots = { ...old?.photoSpots };
@@ -214,7 +216,7 @@ async function create(query) {
   save("trees.bin", trees);
   say(`Built ${folder}: ${counts.drawn} buildings (${counts.recorded} with a recorded height, ${counts.floors} from their floors, ${counts.guessed} estimated)${counts.blocks ? `, ${counts.joined} small houses joined into ${counts.blocks} blocks` : ""}, ${counts.trees} trees, ${Math.round(relief)} m from low to high ground.`);
   await addBorder(folder).catch((e) => say(`Its border couldn't be read (${e.message}). To try again: npm run border -- ${folder}`));
-  await (await import("../src/builder/street.mjs")).addStreet(folder, say, { extract: values.extract });
+  await addStreet(folder, say, { extract: values.extract });
   await (await import("../src/builder/postboxes.mjs")).addPostboxes(folder, say, { extract: values.extract }).catch((e) => say(`Its postboxes couldn't be read (${e.message}). To try again: npm run postboxes -- ${folder}`));
   await (await import("../src/builder/gardens.mjs")).addGardens(folder, say, { extract: values.extract }).catch((e) => say(`Its gardens couldn't be read (${e.message}). To try again: npm run gardens -- ${folder}`));
   // The streets are still here from reading the map, so nothing is asked twice.

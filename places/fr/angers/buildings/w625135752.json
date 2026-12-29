@@ -1,0 +1,18 @@
+{
+  "id": "w625135752",
+  "name": "Péniche",
+  "by": "Alexandrevbr",
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/625135752",
+    "https://geoservices.ign.fr/bdortho",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://www.data.gouv.fr/datasets/mnt-lidar-hd"
+  ],
+  "notes": "The hull follows the mapped outline. Deck setbacks, window bands and side colours are estimates. The roof tones follow the aerial survey. BD ORTHO shows a narrow light roof. IGN LiDAR HD shows no distinct cabin in this footprint. Its height is estimated from other moored vessels here.",
+  "sections": [
+    {"outline":[[47.47279628,-0.55990605],[47.47266153,-0.56013197],[47.47264357,-0.56014526],[47.4726256,-0.56012532],[47.4726256,-0.56010539],[47.47279179,-0.55982631],[47.47282323,-0.55981967],[47.47282772,-0.5598396],[47.47281874,-0.55986618]],"top":1.08,"wall":"#394b55","windows":"none","roofColor":"#aa9475"},
+    {"outline":[[47.47265988,-0.5601255],[47.47263706,-0.56009575],[47.47279398,-0.55983223],[47.4728168,-0.55986198]],"base":1.08,"top":2.01,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.47265947,-0.56012497],[47.47263747,-0.56009629],[47.47279439,-0.55983277],[47.47281639,-0.55986145]],"base":2.01,"top":2.96,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.4726602,-0.56012671],[47.47263621,-0.56009544],[47.47279366,-0.55983103],[47.47281765,-0.5598623]],"base":2.96,"top":3.25,"wall":"#efe9db","windows":"none","roofColor":"#dedbd6"}
+  ]
+}

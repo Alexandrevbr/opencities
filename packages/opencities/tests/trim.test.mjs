@@ -136,7 +136,9 @@ test("mansard eaves share the rendered group footing and dormers follow the actu
     assert.ok(Math.abs((b.min.x + b.max.x) / 2 - (i + 0.5) * bay) < 1e-5);
     assert.ok(b.max.z < 0 && b.max.y < walls[0].high);
   });
-  assert.equal(walls[0].high, 22.4);
+  // Both sections use the mean ground under the whole building, 0.8 m.
+  assert.equal(walls[0].high, 22.8);
+  assert.ok(Math.abs(walls[0].high - (eave + parts[0][3] / 2)) < 1e-5);
   trim.dispose();
   geometry.dispose();
 });
@@ -226,4 +228,122 @@ test("a nearly full batch never cuts a balcony off after the slab or midway thro
     assert.ok(dense.mesh.count <= (small ? 192 : 384));
     dense.trim.dispose();
   }
+});
+
+test("surveyed doors arrive after the walls and replace only the guessed entrance, in either winding", () => {
+  for (const ring of [[0, 0, 24, 0, 24, 20, 0, 20], [0, 20, 24, 20, 24, 0, 0, 0]]) {
+    const walls = [house(16, ring)], eye = new THREE.Vector3(6, 0, 8);
+    const { mesh, trim, world } = street(walls);
+    const before = bounds(mesh);
+    trim.entrances([["w1", 2, 0], ["w1", 12, -6.5]]);
+    trim.follow(eye, walls);
+    const after = bounds(mesh);
+    assert.deepEqual(after.filter((b) => b.min.y > 4), before.filter((b) => b.min.y > 4));
+    const pieces = after.filter((b) => b.min.y < 4);
+    assert.equal(pieces.length, 18);
+    assert.equal(pieces.filter((b) => b.max.z > 0 && b.min.x > 1.18 && b.max.x < 2.82).length, 9);
+    assert.equal(pieces.filter((b) => b.max.x > 12 && b.min.z > -7.32 && b.max.z < -5.68).length, 9);
+    assert.ok(pieces.every((b) => b.max.y < 2.7));
+    assert.equal(world.push({ x: 2, y: 0, z: 0.3 }, 0.2, 1.8), false);
+    trim.entrances([]);
+    trim.follow(eye, walls);
+    assert.deepEqual(bounds(mesh), before);
+    trim.dispose();
+  }
+});
+
+test("mapped doors need the right wall, room above ground and space on both sides", () => {
+  for (const [attrs, row] of [
+    [{}, ["w2", 4, 0]], [{}, ["w1", 4, 0.3]], [{}, ["w1", 0.8, 0]],
+    ...[{ low: 2 }, { high: 2.6 }, { contributed: true }, { rough: true }, { site: true }, { open: true }, { gates: [] }].map((s) => [s, ["w1", 4, 0]]),
+  ]) {
+    const wall = Object.assign(house(7), attrs), walls = [wall];
+    const { mesh, trim } = street(walls);
+    trim.entrances([row]);
+    trim.follow(new THREE.Vector3(6, 0, 8), walls);
+    assert.equal(mesh.count, 0);
+    trim.dispose();
+  }
+});
+
+test("door assemblies fit the same mobile instance buffer and stay near the camera", () => {
+  const ring = [0, 0, 240, 0, 240, 20, 0, 20], walls = [house(7, ring)];
+  const { mesh, trim } = street(walls, true);
+  trim.entrances(Array.from({ length: 49 }, (_, i) => ["w1", 2 + i * 2, 0]));
+  trim.follow(new THREE.Vector3(30, 0, 8), walls);
+  assert.equal(mesh.count, 21 * 9);
+  assert.ok(mesh.count <= mesh.instanceMatrix.count);
+  trim.follow(new THREE.Vector3(300, 0, 8), walls);
+  assert.equal(mesh.count, 0);
+  trim.dispose();
+});
+
+test("a low entrance stays below the sill with room for its transom above both panels", () => {
+  for (const top of [2.5, 2.59, 2.68, 2.95]) {
+    const walls = [house(7)], { trim, mesh } = street(walls);
+    trim.entrances([["w1", 6, 0, -0.81, 1.48, top]]);
+    trim.follow(new THREE.Vector3(6, 0, 8), walls);
+    const [frame, leaf, left, right, head, glass, low, high, handle] = bounds(mesh);
+    assert.equal(mesh.count, 9);
+    assert.ok(Math.abs(frame.max.y - top) < 1e-5 && Math.abs(head.max.y - Math.min(2.68, top)) < 1e-5);
+    for (const side of [left, right]) assert.ok(Math.abs(side.max.y - head.min.y) < 1e-5 && side.min.y < 0);
+    assert.ok(head.min.y >= 2.29 && leaf.max.y < head.min.y && leaf.min.y < 0);
+    assert.ok(glass.min.y > 2.07 && glass.max.y > glass.min.y + 0.08 && glass.max.y < leaf.max.y);
+    assert.ok(Math.abs(handle.min.y - 0.985) < 1e-5 && low.max.y < high.min.y && high.max.y < glass.min.y);
+    trim.dispose();
+  }
+});
+
+test("a measured entrance can cover a generated partial window on the correct side", () => {
+  for (const ring of [[0, 0, 24, 0, 24, 20, 0, 20], [0, 20, 24, 20, 24, 0, 0, 0]]) {
+    const walls = [house(7, ring)], { trim, mesh } = street(walls);
+    trim.entrances([["w1", 6, 0, -1.32, 0.81, 2.92]]);
+    trim.follow(new THREE.Vector3(6, 0, 8), walls);
+    const [frame] = bounds(mesh);
+    assert.equal(mesh.count, 9);
+    assert.ok(Math.abs(frame.min.x - 4.68) < 1e-5 && Math.abs(frame.max.x - 6.81) < 1e-5);
+    assert.ok(Math.abs(frame.min.y + 0.16) < 1e-5 && Math.abs(frame.max.y - 2.92) < 1e-5);
+    trim.dispose();
+  }
+});
+
+test("late paving shortens only the bottom panel, including on a cross slope", () => {
+  for (const ring of [[0, 0, 24, 0, 24, 20, 0, 20], [0, 20, 24, 20, 24, 0, 0, 0]]) {
+    const walls = [house(7, ring)], { trim, mesh, world } = street(walls);
+    const eye = new THREE.Vector3(6, 0, 8);
+    trim.entrances([["w1", 6, 0, -1.32, 0.81, 2.5]]);
+    trim.follow(eye, walls);
+    const before = bounds(mesh);
+    world.floor = (x) => 0.19 + (x - 6) * 0.07;
+    trim.pavingChanged();
+    trim.follow(eye, walls);
+    const after = bounds(mesh);
+    assert.equal(after.length, 9);
+    for (const [i, box] of before.entries()) if (i !== 6) assert.deepEqual(after[i], box);
+    assert.ok(Math.abs(after[6].min.y - (0.19 + 0.455 * 0.07 + 0.08)) < 1e-5);
+    assert.ok(Math.abs(after[6].max.y - before[6].max.y) < 1e-5);
+    assert.equal(world.push({ x: 6, y: 0.2, z: 0.3 }, 0.2, 1.8), false);
+    world.floor = () => 4; // Never let an overhead deck shorten a ground floor door.
+    trim.pavingChanged();
+    trim.follow(eye, walls);
+    assert.deepEqual(bounds(mesh), before);
+    trim.dispose();
+  }
+});
+
+test("inset light follows the door axis on an asymmetric surround and never leaks to later trim", () => {
+  const walls = [house()], { trim, mesh } = street(walls, true);
+  const eye = new THREE.Vector3(6, 0, 8);
+  trim.entrances([["w1", 6, 0, -1.32, 0.81, 2.5]]);
+  trim.follow(eye, walls);
+  const inset = mesh.geometry.getAttribute("reveal");
+  assert.equal(inset.count, 192);
+  assert.ok(Math.abs(inset.getX(0) + 0.255) < 1e-5);
+  assert.ok(Math.abs(inset.getY(0) - (1.17 - 2.30)) < 1e-5);
+  for (let i = 0; i < mesh.count; i++) assert.equal(inset.getZ(i) > 0, [0, 1, 5, 6, 7].includes(i));
+  trim.entrances([]);
+  trim.follow(eye, walls);
+  assert.ok(mesh.count >= 5);
+  for (let i = 0; i < mesh.count; i++) assert.equal(inset.getZ(i), 0);
+  trim.dispose();
 });

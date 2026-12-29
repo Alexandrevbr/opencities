@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { around, bays, london, mix, side } from "./london-kit.mjs";
+import { parapets } from "./angers-parapets.mjs";
 import { bow } from "./masonry.mjs";
 import { round } from "./tools.mjs";
 
@@ -46,18 +47,161 @@ const towers = [
   [22.2, 79.4, 7.1, 5.95, 23.2, 65.3, 66.1],
 ];
 
+// Surveyed terraces. The angles of the gaps run anticlockwise
+// from east. The planes give the vertical correction after packing (m),
+// then the rise per metre east and south. Coarse chords need extra room
+// inside the parapet. Keep the distant skyline at the original height.
+function terrace(i, far) {
+  if (i === 0) return {
+    gaps: [330, 12], lip: 0.23, inside: 5.61, top: 52.56,
+    deck: [0.015, -0.017, -0.002], rim: [0, -0.006, 0.006],
+  };
+  if (i === 1) return {
+    gaps: [337, far ? 10 : 8, 56, 132], lip: 0.23, inside: 5.27, top: 53.26,
+    deck: [-0.055, 0.008, 0.027], rim: [0, -0.011, 0.021],
+  };
+  if (i === 2) return {
+    gaps: [341, 124], lip: 0.19, inside: far ? 5.02 : 4.77, top: 54.12,
+    deck: [0.026, 0.017, 0.027], rim: [0, 0, 0.018],
+  };
+  if (i === 3) return {
+    gaps: [338, 18, 99, far ? 130 : 129.9], lip: 0.245, inside: far ? 5.72 : 5.95, top: 54.89,
+    deck: [0.002, 0.012, 0.027], rim: [0, -0.005, 0.026],
+  };
+  if (i === 4) return {
+    gaps: [4, 30, far ? 107.4 : 106, 135], inside: 5.65, lip: 0.235, top: 55.46,
+    deck: [0.01, 0.024, 0.012], rim: [0, 0.019, 0.005],
+  };
+  if (i === 6) return {
+    gaps: [9, 43, 119, 154], lip: 0.1, inside: far ? 5.65 : 5.52, top: 57.26,
+    deck: [-0.017, 0.036, 0.026], rim: [0, 0.017, 0.003],
+  };
+  if (i === 5) return {
+    gaps: [6, 29, 124, 160], inside: far ? 5.85 : 5.71, top: 56.33,
+    deck: [-0.01, 0.023, 0.009], rim: [0, 0.005, -0.004],
+  };
+}
+
+// End both meshes on this one section. The inner and outer edges meet
+// the gallery at different stations, following the bend in the coping.
+function galleryCorner() {
+  const f = side(towers[2], towers[3], 0.1);
+  const point = (s, h, depth) => f.at(s, h, depth - mix(5.72, 4.66, s / f.long));
+  return [point(23.54, 53.74, 0), point(23.54, 54.78, 0),
+    point(23.66, 54.78, 0.63), point(23.66, 53.74, 0.63)];
+}
+
+// The projecting cap keeps the edge covered when phones simplify the wall.
+function openCrown(d, ring, r, inside, floor, top, far, breaks, lip = 0.19, corner) {
+  const layers = far
+    ? [[schist, r, floor], [cap, r, top - 0.35], [cap, r, top], [base, inside, top]]
+    : [[schist, r, floor], [band, r, top - 0.53], [schist, r, top - 0.35],
+       [cap, r, top - 0.19], [cap, r + lip, top - 0.14], [cap, r + lip, top + 0.04], [schist, inside, top + 0.04]];
+  const rings = [...layers.map(([, w, z]) => ring(w, z)), ring(inside, floor)];
+  const step = 360 / rings[0].length;
+  const profile = (a) => {
+    const k = Math.floor(a / step), t = a / step - k;
+    const points = rings.map((row) => row[k % row.length].map((x, i) => mix(x, row[(k + 1) % row.length][i], t)));
+    if (corner && a === breaks[2]) {
+      // Fade the lip into the vertical end of the wall and share its
+      // four corners. No end face should remain inside the masonry.
+      const [outside, outerTop, innerTop, inside] = corner;
+      const edge = layers.length - 2;
+      for (let j = 1; j < edge; j++) points[j] = [outside[0], points[j][1], outside[2]];
+      points[0] = outside;
+      points[edge] = outerTop;
+      points[edge + 1] = innerTop;
+      points[edge + 2] = inside;
+    }
+    return points;
+  };
+  const angles = [...new Set([...breaks, ...rings[0].map((_, k) => k * step), 360])].sort((a, b) => a - b);
+  for (const [j, a] of angles.slice(0, -1).entries()) {
+    const p = profile(a), q = profile(angles[j + 1]);
+    // The opening towards the east can straddle zero degrees.
+    const gap = breaks.some((start, i) => {
+      if (i % 2) return false;
+      const end = breaks[i + 1];
+      return start < end ? a >= start && a < end : a >= start || a < end;
+    });
+    if (!gap) {
+      for (let k = 0; k < layers.length; k++) d.s.quad(layers[k][0], p[k], q[k], q[k + 1], p[k + 1]);
+    }
+    // Close the end faces under each projecting cap.
+    if (breaks.includes(a) && !(corner && a === breaks[2])) {
+      const face = (m, ...points) => d.s.quad(m, ...(gap ? points.reverse() : points));
+      if (far) face(base, p[0], p[2], p[3], p[4]);
+      else {
+        face(schist, p[0], p[3], p[6], p[7]);
+        face(cap, p[3], p[4], p[5], p[6]);
+      }
+    }
+  }
+}
+
 // Build each tower from bands sharing vertices, so none of the pale courses
 // flicker or pull away from the schist. Only the courtyard side is level.
 function tower(d, i, far) {
-  const [x, y, foot, r, moat, floor, top] = towers[i], count = far ? 12 : 40;
+  const [cx, cy, foot, shaft, moat, floor, top] = towers[i], count = far ? 12 : 40;
+  // The two shafts by the fourth curtain sit off centre over the foot.
+  // Fit the upper bands and their openings to the same arc.
+  const x = i === 4 ? cx - 0.29 : i === 3 ? cx + 0.18 : cx, y = i === 4 ? cy - 0.44 : i === 3 ? cy - 0.37 : cy;
+  const r = i === 4 ? 6.4 : i === 3 ? 6.38 : shaft;
   const southGate = i === 7 || i === 8, townGate = i === 13 || i === 14;
   const summit = i === 16, lower = southGate || i === 10 ? pale : schist;
-  const stone = i < 7 ? earth : walk, first = southGate ? 54 : i < 7 ? floor - 16 : summit ? 42 : 40.4;
-  const ring = (w, z) => round(w, z, count, x, -y);
+  const stone = i < 7 ? earth : walk, first = southGate ? 54 : i === 4 ? 41.8 : i === 3 ? 41.9 : i < 7 ? floor - 16 : summit ? 42 : 40.4;
+  // Keep the platform on a separate circle from the upper masonry.
+  const survey = terrace(i, far), inside = survey?.inside ?? r - (far ? 0.87 : 0.84);
+  const ring = (w, z) => {
+    const row = i === 3 && w === inside
+      ? round(w, z, count, cx + 0.36, -cy + 0.09)
+      : z < first || w === inside ? round(w, z, count, cx, -cy) : round(w, z, count, x, -y);
+    if (i === 3 && far && w === r && z > floor) {
+      // Allow for the wide chords and overhang of the coping.
+      return round(r + 0.46 * (z - floor) / (top - floor), z, count, x, -y);
+    }
+    if (i === 2 && !far && w === inside) {
+      // IGN returns put the centre of the inner rim 95 cm east and 66 cm
+      // north of the shaft. Keep the end faces radial beside the opening.
+      // Coarse chords converge too far inside this curve, so use the
+      // concentric opening at a distance.
+      for (const p of row) {
+        const a = (p[0] - cx) / w, b = (p[2] + cy) / w;
+        const along = a * 0.95 - b * 0.66, across = a * 0.66 + b * 0.95;
+        const reach = along + Math.sqrt(w * w - across * across);
+        p[0] = cx + a * reach;
+        p[2] = -cy + b * reach;
+      }
+    }
+    if (survey && (z === floor || (!far && z > floor))) {
+      const [up, east, south] = z === floor ? survey.deck : survey.rim;
+      for (const p of row) p[1] += up + east * (p[0] - cx) + south * (p[2] + cy);
+    }
+    return row;
+  };
   const connect = (m, ...levels) => d.s.skin(m, levels.map(([w, z]) => ring(w, z)), { cap: false });
   const shoulder = Math.min(moat + 8.5, first - 0.3);
-  connect(base, [foot, moat - 9], [foot, moat + 0.4], [r + 0.6, shoulder - 1.5]);
-  connect(lower, [r + 0.6, shoulder - 1.5], [r, shoulder], [r, first]);
+  // IGN sections at the fourth curtain put the break in the tower
+  // profile near 40 m. Allow for the wider facets of the distant model.
+  if (i === 3) {
+    // The southwest side of the foot tightens in two stages before
+    // reaching the shaft, whose axis lies closer to the ditch.
+    const band = (w, z, e, n) => round(w + (far ? 0.14 : 0), z, count, cx + e, -cy - n);
+    const toe = ring(foot, moat + 0.4);
+    const bank = band(far ? 7.45 : 7.60, 32.9, 0.33, -0.03);
+    const taper = band(6.76, 36.9, 0.2, -0.34);
+    const neck = band(6.52, 39.9, 0.19, -0.32);
+    d.s.skin(base, [ring(foot, moat - 9), toe, bank, taper], { cap: false });
+    d.s.skin(lower, [taper, neck, ring(r, first)], { cap: false });
+  } else {
+    const bed = i === 4 ? [far ? 6.94 : 6.85, 36.9] : [r + 0.6, shoulder - 1.5];
+    connect(base, [foot, moat - 9], [foot, moat + 0.4], bed);
+    if (i === 4) {
+      const taper = [bed[0], far ? 39.8 : 40.1];
+      connect("ashlar #3d4149", bed, taper);
+      connect(lower, taper, [r, first]);
+    } else connect(lower, bed, [r, shoulder], [r, first]);
+  }
   // Scattered schist faces catch light at different angles. Carry the
   // same corners round the shaft rather than laying decals over the wall.
   const ledges = ["ashlar #3d4149", "ashlar #454851", "ashlar #4c5056"];
@@ -65,6 +209,14 @@ function tower(d, i, far) {
   for (let b = 0; b < n; b++) {
     const z = mix(first, top - 0.35, b / n), next = mix(first, top - 0.35, (b + 1) / n);
     const line = next - (far ? 0.8 : i < 7 ? 0.41 : 0.52);
+    if (survey && b === n - 1) {
+      // A separate dark course keeps the simplifier from joining the
+      // parapet to the shaft across the first openings in the walk.
+      connect(far && (i < 5 || i === 6) ? base : schist, [r, z], [r, floor]);
+      openCrown(d, ring, r, inside, floor, far ? top : survey.top, far, survey.gaps, survey.lip,
+        i === 3 ? galleryCorner() : undefined);
+      break;
+    }
     connect(schist, [r, z], [r, line]);
     if (!far) for (let j = 0; j < count; j++) {
       const seed = i * 713 + b * 73 + j * 19;
@@ -80,23 +232,26 @@ function tower(d, i, far) {
     }
     connect(band, [r, line], [r, next]);
   }
-  connect(schist, [r, top - 0.35], [r, top - 0.19]);
-  if (far) {
-    connect(cap, [r, top - 0.19], [r, top], [r - 0.87, top]);
-    connect(base, [r - 0.87, top], [r - 0.87, floor]);
-    d.s.skin(stone, [ring(r - 0.87, floor)]);
-    return;
-  }
   // Coping, inside face and open platform. No medieval conical roofs survive.
-  connect(cap, [r, top - 0.19], [r + 0.1, top - 0.14], [r + 0.1, top + 0.04], [r - 0.84, top + 0.04]);
-  connect(schist, [r - 0.84, top + 0.04], [r - 0.84, floor]);
-  d.s.skin(stone, [ring(r - 0.84, floor)]);
+  if (!survey) {
+    connect(schist, [r, top - 0.35], [r, top - 0.19]);
+    if (far) {
+      connect(cap, [r, top - 0.19], [r, top], [inside, top]);
+      connect(base, [inside, top], [inside, floor]);
+    } else {
+      connect(cap, [r, top - 0.19], [r + 0.1, top - 0.14], [r + 0.1, top + 0.04], [inside, top + 0.04]);
+      connect(schist, [inside, top + 0.04], [inside, floor]);
+    }
+  }
+  // Keep the deck under the open parapet when its sides simplify on phones.
+  d.s.skin(stone, [ring(survey ? r : inside, floor)]);
+  if (far) return;
 
   // The loopholes face the ditch. On the north side a few wider, arched
   // openings replace the upper row. The positions in each row are estimates.
   const a = towers[Math.max(0, i - 1)], b = towers[Math.min(towers.length - 1, i + 1)];
   const bearing = i === 0 ? -2.7 : summit ? 1.45 : atan2(a[0] - b[0], b[1] - a[1]);
-  const sides = ring(r, 0).map(([e, , s]) => [e, -s]);
+  const sides = ring(r, first).map(([e, , s]) => [e, -s]);
   const opening = (angle, z, w, h, arch) => {
     const j = (Math.floor(angle / (2 * PI) * count) + count) % count;
     const f = side(sides[j], sides[(j + 1) % count]), c = f.long / 2;
@@ -165,6 +320,48 @@ function bridge(d, far) {
   d.curb(schist, front, 0, front.long, 46.76, 47.6, -0.4, 0);
 }
 
+// The western gun platform covers the first curtain. The wall walk
+// crosses the old inner edge twice without a step. Draw one continuous
+// surface from the crest above the ditch to the three sides of the
+// terrace. Coordinates run along the curtain and into the castle.
+function westPlatform(d, far) {
+  const f = side(towers[0], towers[1]);
+  // IGN plane at 51.63 m NGF. Allow for the model's 1.5 cm packing shift.
+  const floor = (s, b) => 51.615 + 0.01716 * s + 0.00387 * b;
+  const point = ([s, b], z = floor(s, b)) => f.at(s, z, -b);
+  const corners = [[0, -0.1], [6.12, -0.35], [22.75, 0.25], [f.long, -0.1], [29.64, 5.53], [29.65, 18.59], [6.39, 22.47], [2.23, 4.45]];
+  const centre = point([15, 10]);
+  for (const [i, a] of corners.entries()) {
+    const b = corners[(i + 1) % corners.length];
+    if (i === 1) {
+      // The exposed wall leans back in two stages above the moat.
+      const level = (z, out) => [a, b].map(([s, v]) => point([s, v - out], z));
+      const toe = level(30.4, 1.07), ledge = level(33, 0.56), face = level(39.6, 0);
+      d.s.quad(base, ...level(14.3, 1.07), toe[1], toe[0]);
+      d.s.quad("ashlar #3d4149", ...toe, ledge[1], ledge[0]);
+      d.s.quad(base, ...ledge, face[1], face[0]);
+      d.s.quad(schist, ...face, point(b), point(a));
+    } else d.s.quad(schist, point(a, 14.3), point(b, 14.3), point(b), point(a));
+    d.s.tri(earth, point(a), point(b), centre);
+  }
+  // Opposite edges of each coping meet at shared corners.
+  const crest = (line) => {
+    const rows = line.map(([a, b, top]) => [point(a), point(a, top), point(b, top), point(b)]);
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1], b = rows[i];
+      for (let j = 0; j < 3; j++) d.s.quad(j === 1 ? cap : schist, a[j], b[j], b[j + 1], a[j + 1]);
+    }
+    d.s.quad(schist, ...rows[0]);
+    d.s.quad(schist, ...rows.at(-1).reverse());
+  };
+  // A small outward projection covers the exposed lip of the stone.
+  const edge = far ? [corners[1], corners[2]] : [[6.12, -0.46], [22.75, -0.12]];
+  crest([[edge[0], [6.12, 0.53], 52.52], [edge[1], [22.75, 1.01], 53.07]]);
+  if (!far) d.s.quad(schist, point(corners[1]), point(corners[2]), point(edge[1]), point(edge[0]));
+  crest([[[28.89, 5.53], [27.98, 5.53], 53.08], [corners[5], [28.79, 17.91], 52.88],
+    [corners[6], [7.2, 21.5], 52.52], [corners[7], [3.6, 4.45], 52.39]]);
+}
+
 // A visitor sees a lower walk on the Maine side and two taller gatehouses
 // along the dry moat. Only the Porte de Ville has a bridge today.
 function enclosure(d, far) {
@@ -180,14 +377,70 @@ function enclosure(d, far) {
     }
   }
   d.bar(iron, [59.43, 43.9, 59.28], [60.35, 45.02, 59.28], 0.18);
-  for (let i = 0; i < towers.length - 1; i++) {
+  westPlatform(d, far);
+  // The gallery side of the rampart narrows above the roof. Measured
+  // widths are adjusted to leave 75 cm on each side of the mapped path.
+  const widths = [0, 4.4, 5.72, 4.66];
+  // Miter the two inner corners. Using either wall's normal alone
+  // leaves a gap at the fourth tower.
+  const joint = (j, h, offset) => {
+    const a = side(towers[j - 1], towers[j]).out, b = side(towers[j], towers[j + 1]).out;
+    const dx = (a[0] + b[0]) / 2, dy = (a[1] + b[1]) / 2;
+    const k = (0.1 + offset) / (dx * dx + dy * dy);
+    return [towers[j][0] + k * dx, h, -towers[j][1] - k * dy];
+  };
+  for (let i = 1; i < towers.length - 1; i++) {
     const a = towers[i], b = towers[i + 1], south = i === 7, north = i === 13, gate = south || north;
     const f = side(a, b, gate ? 3.3 : 0.1), end = f.long, deep = gate ? 12 : 7.7;
-    const za = gate ? (south ? 61.8 : 57) : i === 8 ? 58.3 : a[5];
+    // The walk leaves the second tower below its centre level.
+    const za = gate ? (south ? 61.8 : 57) : i === 8 ? 58.3 : i === 1 ? 52.12 : a[5];
     const zb = gate ? za : i === 6 ? 58.7 : i === 15 ? 57 : b[5];
     const c = end / 2, bottom = Math.min(a[4], b[4]) - 8;
-    const span = (z, delta = 0) => [f.at(0, za + z, delta), f.at(end, zb + z, delta)];
-    const [l, r] = span(0), [p, q] = span(0, -deep);
+    const back = (s, h, offset) => {
+      const j = s === 0 ? i : i + 1, delta = offset - deep;
+      return j === 2 || j === 3 ? joint(j, h, delta) : f.at(s, h, delta);
+    };
+    const span = (z, offset) => [back(0, za + z, offset), back(end, zb + z, offset)];
+    // The fourth curtain from the river leans back in two stages above the
+    // moat. IGN laser sections put the breaks at 35.2 and 40.6 m NGF.
+    const inset = (s) => i === 3 ? 0.92 - 0.022 * s : 0;
+    const l = f.at(0, za, -inset(0)), r = f.at(end, zb, -inset(end)), [p, q] = span(0, 0);
+    if (i === 5 || i === 6) {
+      // The walk dips below the seventh platform. Follow the deck on both
+      // faces of the wall so a straight edge cannot cross an opening.
+      const level = (s) => mix(za, zb, s / end);
+      const grades = i === 5
+        ? [[0, za], [end - 7, far ? 56.22 : 56.15], [end, 56.23]]
+        : [[0, 56.23], [7, 56.6], [12, level(12)], [end, zb]];
+      const rim = (s, off = 0) => f.at(s, level(s) - 1, off);
+      const foot = f.at(0, bottom), heel = f.at(end, bottom, -deep);
+      d.s.tri(schist, foot, f.at(end, bottom), rim(end));
+      d.s.tri(schist, heel, f.at(0, bottom, -deep), rim(0, -deep));
+      const start = a[3] - 0.39, stop = end - b[3] + 0.39;
+      for (let j = 1; j < grades.length; j++) {
+        const [u, low] = grades[j - 1], [v, high] = grades[j];
+        const grade = (s, off = 0) => f.at(s, mix(low, high, (s - u) / (v - u)), off);
+        const outer = grade(u), next = grade(v), inner = grade(u, -deep), rear = grade(v, -deep);
+        d.s.quad(earth, outer, next, rear, inner);
+        d.s.tri(schist, foot, rim(v), rim(u));
+        d.s.tri(schist, heel, rim(u, -deep), rim(v, -deep));
+        d.s.quad(schist, rim(u), rim(v), next, outer);
+        d.s.quad(schist, rim(v, -deep), rim(u, -deep), inner, rear);
+        if (far) continue;
+        // Keep the coping straight and trim only the base of each side.
+        const backTop = (s, off = 0) => f.at(s, level(s) + 0.7, off - deep);
+        d.s.quad(schist, rear, inner, backTop(u), backTop(v));
+        d.s.quad(cap, backTop(u), backTop(v), backTop(v, 0.52), backTop(u, 0.52));
+        d.s.quad(schist, grade(u, 0.52 - deep), grade(v, 0.52 - deep), backTop(v, 0.52), backTop(u, 0.52));
+        const first = Math.max(start, u), last = Math.min(stop, v);
+        if (first >= last) continue;
+        const top = (s, off = 0) => f.at(s, level(s) + 1.08, off);
+        d.s.quad(schist, grade(first), grade(last), top(last), top(first));
+        d.s.quad(schist, grade(last, -0.74), grade(first, -0.74), top(first, -0.74), top(last, -0.74));
+        d.s.quad(cap, top(first), top(last), top(last, -0.74), top(first, -0.74));
+      }
+      continue;
+    }
     if (gate) {
       const entry = d.hole(f, c, south ? 3.3 : 3.05, south ? 47.2 : 46.5, south ? 54.4 : 51.5, { arch: true, rise: 1.9, deep: 1.4, fill: d.plain(shadow) });
       d.wall(pale, f, 0, end, bottom, za, 0, [entry]);
@@ -209,21 +462,65 @@ function enclosure(d, far) {
         }
         for (let y = 47.76; y < 54; y += 0.5) d.curb(wood, f, c - 1.66, c + 1.66, y, y + 0.105, -1.05, -0.94);
       }
+    } else if (i === 3) {
+      // Continue the rock below the visible toe so its base stays buried.
+      const level = (h, out) => [f.at(0, h, out - inset(0)), f.at(end, h, out - inset(end))];
+      const toe = level(30.2, 2.42), rock = level(35.2, 0.65), face = level(40.6, 0);
+      d.s.quad(base, ...level(bottom, 2.42), toe[1], toe[0]);
+      d.s.quad(base, ...toe, rock[1], rock[0]);
+      d.s.quad(schist, ...rock, face[1], face[0]);
+      d.s.quad(schist, ...face, r, l);
     } else d.s.quad(schist, f.at(0, bottom), f.at(end, bottom), r, l);
-    d.s.quad(schist, f.at(end, bottom, -deep), f.at(0, bottom, -deep), p, q);
-    d.s.quad(i < 7 ? earth : walk, l, r, q, p);
+    if (i <= 2) {
+      // The gallery is lower than the walk. Ramp back to the full wall
+      // depth inside each tower so the two decks share a single edge.
+      const widthAt = (s) => mix(widths[i], widths[i + 1], s / end);
+      // At the fourth tower, the laser returns continue above the walk
+      // right up to the coping. Carry the parapet into the end of the arc.
+      const [start, stop, up] = i === 1 ? [4.8, 22.8, 0.98] : [4.9, 22.6, 0.93];
+      const top = (s, dz, depth) => f.at(s, mix(za, zb, s / end) + dz, depth - widthAt(s));
+      const edge = [top(start, 0, 0), top(stop, 0, 0)];
+      const step = [p, ...edge, q];
+      const shelf = [back(0, 51.79, 0), ...[start, stop].map((s) => f.at(s, 51.79, -widthAt(s))), back(end, 51.79, 0)];
+      for (let j = 0; j < 3; j++) d.s.quad(schist, shelf[j + 1], shelf[j], step[j], step[j + 1]);
+      d.s.quad(schist, back(end, bottom, 0), back(0, bottom, 0), shelf[0], shelf[3]);
+      d.s.quad(slate, shelf[1], shelf[2], shelf[3], shelf[0]);
+      d.s.tri(earth, l, edge[0], p);
+      d.s.quad(earth, l, r, edge[1], edge[0]);
+      d.s.tri(earth, r, q, edge[1]);
+      // The crest along the roof breaks at the open terraces.
+      const section = (s) => [top(s, 0, 0), top(s, up, 0), top(s, up, 0.52), top(s, 0, 0.52)];
+      const left = section(start - 0.05), bend = i === 2;
+      const right = bend ? galleryCorner() : section(stop + 0.05);
+      if (i === 2) {
+        const lower = (s) => f.at(s, 51.79, -widthAt(s));
+        d.s.quad(schist, lower(23.54), lower(stop), edge[1], right[0]);
+      }
+      const panels = bend ? [left, section(stop), right] : [left, right];
+      for (let k = 1; k < panels.length; k++) {
+        const l = panels[k - 1], r = panels[k];
+        for (let j = 0; j < 3; j++) d.s.quad(j === 1 ? cap : schist, r[j], l[j], l[j + 1], r[j + 1]);
+      }
+      d.s.quad(schist, ...left.reverse());
+      if (!bend) d.s.quad(schist, ...right);
+    } else {
+      d.s.quad(schist, back(end, bottom, 0), back(0, bottom, 0), p, q);
+      d.s.quad(i < 7 ? earth : walk, l, r, q, p);
+    }
     if (!far) {
       // The stone crest follows the slope from one platform to the next.
-      const rise = gate ? 2.25 : 1.08;
-      const crest = (h, offset) => [a[3] - 0.39, end - b[3] + 0.39].map((s) => f.at(s, mix(za, zb, s / end) + h, offset));
-      const [u, v] = crest(rise, 0), [s, t] = crest(rise, -0.74);
+      const rise = gate ? 2.25 : i === 3 ? 0.86 : 1.08, width = i === 3 ? 0.54 : 0.74;
+      const crest = (h, offset) => [a[3] - 0.39, end - b[3] + 0.39].map((s) => f.at(s, mix(za, zb, s / end) + h, offset - inset(s)));
+      const [u, v] = crest(rise, 0), [s, t] = crest(rise, -width);
       d.s.quad(schist, ...crest(0, 0), v, u);
-      d.s.quad(schist, ...crest(0, -0.74).reverse(), s, t);
+      d.s.quad(schist, ...crest(0, -width).reverse(), s, t);
       d.s.quad(cap, u, v, t, s);
-      const [i0, i1] = span(0.7, -deep);
+    }
+    if (!far && i > 2) {
+      const [i0, i1] = span(0.7, 0);
       d.s.quad(schist, q, p, i0, i1);
-      d.s.quad(cap, i0, i1, ...span(0.7, 0.52 - deep).reverse());
-      d.s.quad(schist, ...span(0, 0.52 - deep), ...span(0.7, 0.52 - deep).reverse());
+      d.s.quad(cap, i0, i1, ...span(0.7, 0.52).reverse());
+      d.s.quad(schist, ...span(0, 0.52), ...span(0.7, 0.52).reverse());
     }
   }
   const bank = [[22.2, 79.4], [15.5, 76.9], [6.1, 69.5], [3.7, 70.7], [-18.1, 53], [-32.4, 36.7], [-46.8, 43.6], [-50.8, 39.6], [-78, 19.1], [-91, 9.1], [-110, -4.6]];
@@ -232,8 +529,7 @@ function enclosure(d, far) {
     d.curb(schist, f, -0.4, f.long + 0.4, 15, z, -2.6, 0);
     if (!far) d.parapet(f, -0.28, f.long + 0.28, z, z + 1.1, { m: base, cap });
   });
-  // Two artillery terraces span the elbows beside the river.
-  d.prism(schist, earth, [[-110, -4.6], [-85.4, -21.3], [-76.5, -7], [-91, 9.1]], 19, 51.8);
+  // The other artillery terrace overlooks the river.
   d.prism(schist, walk, [[7, 68], [31, 42], [39, 58.4], [22.2, 79.4]], 30, 52.2);
 }
 
@@ -364,9 +660,15 @@ function palace(d, far) {
   // Two arms of the Galerie de l’Apocalypse share a flat roof. The lower
   // court faces tall mullions, the outer side touches the heavy rampart.
   const gallery = [[-76.78, -9.5], [-81.33, -20.45], [-34.93, -50.25], [-9.3, -18.11], [-17.53, -11.47], [-37.29, -36.16]];
-  d.prism(cap, slate, gallery, 32, 52.4);
+  // A low strip separates the main roof from the wall walk. The former
+  // stone coping on this edge cut through the sloping deck.
+  const rear = side(gallery[1], gallery[2]);
+  const a = rear.plan(-0.34, -1.94), b = rear.plan(rear.long + 0.16, -1.48);
+  d.prism(cap, slate, [gallery[0], a, b, ...gallery.slice(3)], 32, 52.4);
+  d.prism(cap, slate, [a, rear.plan(0, 1.28), rear.plan(rear.long, 1.28), b], 32, 51.72);
   for (const [i, f] of around(gallery).entries()) {
-    d.curb(cap, f, 0, f.long, 52.35, 52.84, -0.34, 0.02);
+    if (i === 1) continue;
+    d.curb(cap, f, i === 2 ? 1.49 : 0, i === 0 ? f.long - 1.97 : f.long, 52.35, 52.84, -0.34, 0.02);
     if (i < 4) continue;
     const baysOnWall = i === 4 ? 9 : 13;
     for (const u of bays(0.7, f.long - 0.7, baysOnWall)) {
@@ -559,10 +861,10 @@ try {
   await addLandmark(folder, detail, {
     building: "r6370229", at: AT, id: "chateau-angers", name: "Château d’Angers",
     replaces: ["r6370230", "w126924321", "w624094241", "w700640615", "w812892304", "w1448474733", "w1448474776", "w1448474777"],
-    terrainFit: true, plain, by: "Alexandrevbr",
+    terrainFit: true, plain, parapets: parapets(), by: "Alexandrevbr",
     source: "https://www.data.gouv.fr/datasets/mns-lidar-hd", license: "CC-BY-4.0",
     credit: "IGN, LiDAR HD MNS (Licence Ouverte 2.0), OpenStreetMap contributors and Alexandrevbr",
-    notes: "Tower centres fitted to cadastral arcs on OpenStreetMap. Decks, ridges, high gardens, the entrance bridge and dry moat measured on IGN LiDAR HD MNS and MNT. The castle guide gives 11–13 m across a tower above its wider foot. Masonry, tracery, plantings, flower patterns and surviving ruins are estimates. See SOURCES.md.",
+    notes: "Tower centres fitted to cadastral arcs on OpenStreetMap. Decks, ridges, high gardens, the entrance bridge and dry moat measured on IGN LiDAR HD MNS and MNT. The western gun platform, the next southwest tower, the fourth southwest curtain and the adjoining towers follow IGN LiDAR HD points. The castle guide gives 11–13 m across a tower above its wider foot. Masonry, tracery, plantings, flower patterns and surviving ruins are estimates. See SOURCES.md.",
   }, console.log);
 } finally {
   rmSync(dir, { recursive: true, force: true });

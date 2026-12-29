@@ -5,12 +5,20 @@ import { frontsOf, inside, reach, SEEN, TALL } from "./fronts.ts";
 import { cardOf, nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
 import type { Plate } from "./plates.ts";
 import type { Paths } from "./streets.ts";
+import type { Refuge } from "./refuges.ts";
+import type { Zebra } from "./zebras.ts";
 import { roadsOf, type Roads } from "./roads.ts";
 import { COLORS, LONG, OUT, sortOf } from "../open.ts";
 
 export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
+/** An exterior entrance on a measured wall, in scene meters east and south. No interior or access is implied. */
+// An optional stone surround masks a generated lower window. Its two limits run along the wall.
+export type Door = [building: string, x: number, z: number, ...surround: [] | [left: number, right: number, top: number]];
+/** Ends of a mapped gate at two building corners. In meters east and south,
+ * ordered so that rotating the span clockwise on the map points into the yard. */
+export type YardGate = [a: string, ax: number, az: number, b: string, bx: number, bz: number];
 /** `street.json`, which the builder writes for every place. */
-export type ShopFile = { paths?: Paths; timeZone: string; shops: Shop[] };
+export type ShopFile = { doors?: Door[]; yardGates?: YardGate[]; asphalt?: number[][]; aprons?: number[][]; zebras?: Zebra[]; refuges?: Refuge[]; paths?: Paths; timeZone: string; shops: Shop[] };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
 export type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };

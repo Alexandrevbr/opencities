@@ -168,3 +168,36 @@ test("the axle heights set the pitch and middle on a hill and past the end of a 
     assert.ok(Math.abs(p.y - 24.98) < 1e-6 && Math.abs(p.pitch - way * Math.atan(0.2)) < 1e-6);
   }
 });
+
+test("street traffic follows the island on the very first frame and on return", async (t) => {
+  const data = { reach: 4000, buildings: [], stadiums: [], roads: [[11, -400, 0, 400, 0]], oneWay: { roads: [0], decks: [] }, green: [], water: [], land: [], piers: [], islands: [] };
+  const make = async (refuges) => {
+    const city = await buildCity({ ...data, refuges }, STYLES.city, { base: "", photos: null }, async () => {});
+    t.after(city.dispose);
+    return city;
+  };
+  const guide = [[0, 2, 0, 4, 6, 8]];
+  const first = await make(guide), plain = await make(), resumed = await make(guide);
+  const i = first.trafficState.findIndex((car) => car.lane === 1);
+  assert.ok(i >= 0);
+  for (const city of [first, plain]) {
+    const car = city.trafficState[i];
+    assert.ok(car.points[0].x < 0);
+    car.at = car.total / 2;
+    city.close(true);
+  }
+  assert.ok(Math.abs(plain.cars[i].z - 2.75) < 1e-6);
+  assert.ok(Math.abs(first.cars[i].z - .2) < 1e-6);
+  const position = { ...first.cars[i] };
+  first.update(1 / 60);
+  assert.ok(Math.hypot(first.cars[i].x - position.x, first.cars[i].z - position.z) < .3);
+  assert.ok(first.cars[i].rolled - position.rolled < .3);
+  resumed.close(true);
+  resumed.resumeTraffic(first.trafficState);
+  assert.deepEqual(resumed.cars[i], first.cars[i]);
+  const before = { ...first.cars[i] };
+  first.close(false);
+  first.update(0);
+  first.close(true);
+  assert.deepEqual(first.cars[i], before);
+});

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { piecesOf } from "../../packages/opencities/src/builder/about.mjs";
+import { prepareSills } from "../../packages/opencities/src/builder/sills.mjs";
 import { addSites } from "../../packages/opencities/src/builder/sites.mjs";
 import { placeLandmarks } from "../../packages/opencities/src/builder/tour.mjs";
 import { applyEdits, flatten, howKnown, withoutBuildings } from "../../packages/opencities/src/engine/data.ts";
@@ -45,8 +46,22 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   }
   // Draw and drive on the same road in both the squares and the whole-map fallback.
   const sites = addSites(folder, place, data, groundOf);
-  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites || buried.length ? JSON.stringify(data) : raw;
-  if (scene !== raw) files.set("scene.json", scene);
+  // Mark the bays before cutting the squares. The full scene used as a fallback
+  // needs the same marks. The door frames themselves wait for street.json.
+  const street = existsSync(join(folder, "street.json")) ? json(join(folder, "street.json")) : null;
+  if (street?.doors?.length) {
+    const privateIds = new Set(place.private);
+    const doors = Object.create(null);
+    for (const [house, x, z] of street.doors) if (!privateIds.has(house)) (doors[house] ??= []).push([x, z]);
+    data.doors = doors;
+  }
+  // Cars need the two kerbs and both tip distances before the first close-up.
+  // Leave the opening and end shape in street.json for the paving.
+  if (street?.refuges?.length) data.refuges = street.refuges.map((row) => row.slice(0, 6));
+  // The full-map fallback uses the original hills, before projecting pits
+  // and tunnels below. Keep that version until the sill heights are known.
+  const changed = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites || data.doors || data.refuges || buried.length;
+  const fallback = changed ? { ...data, hills: data.hills && { ...data.hills } } : null;
   if (near.length) {
     const here = new Set([...data.buildings.map((b) => b[0]), ...(data.parts ?? []).map((p) => p[9])]);
     for (const b of near) if (here.has(b.id)) edits.buildings[b.id] ??= b;
@@ -66,6 +81,12 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   const stream = preview || STREAMED.has(place.id);
   const drawn = applyEdits(data, edits, place.center);
   const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream);
+  if (fallback?.doors) {
+    const optional = (name) => existsSync(join(folder, name)) ? json(join(folder, name)) : null;
+    fallback.sills = prepareSills(place, drawn, rows, street, optional);
+  }
+  const scene = fallback ? JSON.stringify(fallback) : raw;
+  if (fallback) files.set("scene.json", scene);
   // The smallest pieces of detailed houses wait until the first view is up.
   const later = [];
   if (!stream) for (const [key, own] of rows) {
@@ -93,14 +114,14 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The map needs only the names and heights of a park's sights.
   if (existsSync(join(folder, "sights.json"))) files.set("sights.json", JSON.stringify({ sights: Object.fromEntries(Object.entries(json(join(folder, "sights.json")).sights).map(([k, { kind, name, at, height, elevation, names }]) => [k, { kind, name, at, height, elevation, names }])) }));
   // Which shops light the streets after dark, and when. Only the hours and a spot on the wall, so it is a small part of street.json.
-  const street = existsSync(join(folder, "street.json")) ? json(join(folder, "street.json")) : null, lights = street && planLights(drawn, street, place.center);
+  const lights = street && planLights(drawn, street, place.center);
   if (lights) files.set("hours.json", JSON.stringify(lights));
   // On the site, trees and photos still load whole. By tiles, Philadelphia lost its distant woods and sharp ground.
   const scenery = await makeScenery?.();
   const squares = { made, spots, ...(!stream && { packed: true }), ...(stream && { stream, baseIntegrity: integrity(baseText), sceneIntegrity: integrity(scene), scenery }) };
   const landmarks = placeLandmarks(place, drawn, existsSync(join(folder, "sights.json")) ? json(join(folder, "sights.json")).sights : {});
   // Only what the search needs: roaming still reads the whole street.json.
-  if (existsSync(join(folder, "street.json"))) files.set("shops.json", JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
+  if (street) files.set("shops.json", JSON.stringify(shopList(street.shops)));
   files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));

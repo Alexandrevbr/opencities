@@ -126,18 +126,32 @@ export const sunlight = /* glsl */ `
 
 export const buildingVertex = /* glsl */ `
   attribute vec2 aWall; // window bays along the wall, meters up (up is -1 on roofs)
-  attribute vec4 aTurn; attribute vec2 aLow; // which way it faces, with what is known (0 to 3) and the facade in one number, then seed and height in meters
+  attribute vec4 aTurn; attribute vec2 aLow; // which way it faces, with the row and sill flags (bits 5 and up), what is known (bits 3 and 4) and the facade (bits 0 to 2), then seed and height in meters
   #ifdef PAINT
   attribute vec4 aPaint; flat varying vec3 vPaint; // its real color, or below 0 when nobody recorded one, which the fourth number of aPaint says
   #ifdef SURFACES
   uniform bool uPainted;
   #endif
   #endif
-  varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
+  varying vec2 vWall; flat varying vec4 vBuild; flat varying vec3 vRows; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   void main() {
     vWall = aWall; vPos = position;
     float both = floor(aTurn.w * 32767.0 + 0.5), known = floor(both / 8.0);
-    vBuild = vec4(aLow.x, known, both - known * 8.0, aLow.y); vNormal2 = aTurn.xyz;
+    // Decode the wall once per corner, keeping all three values flat across the triangle.
+    float flags = floor(known * 0.25), raise = floor(flags * 0.25), firstRow = flags - 4.0 * raise;
+    // The usual row and sill flags stay below 256. Recorded walls use
+    // groups of 64, one for each possible number of floors below the roof.
+    float recorded = 0.0;
+    if (flags >= 256.0) {
+      recorded = floor(flags / 64.0) - 3.0;
+      float detail = mod(flags, 64.0);
+      firstRow = max(0.0, detail - 40.0);
+      // The soft edges must not overlap if all rows are hidden.
+      if (firstRow >= recorded) firstRow += 1.0;
+      raise = detail <= 40.0 ? detail : 0.0;
+    }
+    vRows = vec3(firstRow, raise, recorded);
+    vBuild = vec4(aLow.x, known - flags * 4.0, both - known * 8.0, aLow.y); vNormal2 = aTurn.xyz;
     #ifdef PAINT
     vPaint = aPaint.a > 0.5 ? aPaint.rgb : vec3(-1.0);
     #ifdef SURFACES
@@ -171,7 +185,7 @@ export const buildingFragment = /* glsl */ `
   #else
   uniform float uDistrict;
   #endif
-  varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
+  varying vec2 vWall; flat varying vec4 vBuild; flat varying vec3 vRows; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   uniform vec4 uFront; // inset, sill, frame contrast, brick threshold
   #ifdef SURFACES
   uniform sampler2D uSurfaces;
@@ -219,6 +233,7 @@ export const buildingFragment = /* glsl */ `
   float band(float x, float a, float b, float w) { w = max(w, 0.001); return (upTo(x + w * 0.5, a, b) - upTo(x - w * 0.5, a, b)) / w; }
   void main() {
     float seed = vBuild.x, kind = vBuild.y, facade = vBuild.z, tall = vBuild.w;
+    float firstRow = vRows.x, raise = vRows.y, recorded = vRows.z;
     vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos);
     bool roof = vWall.y < 0.0;
     // The back of a parapet, seen across the roof.
@@ -326,12 +341,13 @@ export const buildingFragment = /* glsl */ `
     } else {
       // Taller buildings have a higher ground floor. The rest divides into whole floors under the parapet.
       float base = tall > 12.0 ? 4.6 : 0.0, top = tall > 7.0 ? 1.2 : 0.3;
-      float span = max(2.6, tall - base - top), floors = max(1.0, floor(span / 3.5 + 0.5));
-      vec2 at = vec2(vWall.x, (vWall.y - base) / span * floors);
+      float span = max(2.6, tall - base - top), floors = recorded > 0.0 ? recorded : max(1.0, floor(span / 3.5 + 0.5));
+      float plinth = recorded > 0.0 ? 0.18 : 0.0;
+      vec2 at = vec2(vWall.x, (vWall.y - base - plinth) / span * floors);
       vec2 px = fwidth(at);
       float near = 1.0 - smoothstep(0.35, 0.9, max(px.x, px.y));
       vec4 hole = facade < 0.5 ? vec4(0.27, 0.73, 0.28, 0.80) : facade < 1.5 ? vec4(0.035, 0.965, 0.0, 1.0) : facade < 2.5 ? vec4(0.02, 0.98, 0.36, 0.86) : vec4(0.2, 0.8, 0.0, 1.0);
-      float body = smoothstep(-0.02, 0.02, at.y) * (1.0 - smoothstep(floors - 0.02, floors + 0.02, at.y));
+      float body = smoothstep(-0.02, 0.02, at.y - firstRow) * (1.0 - smoothstep(floors - 0.02, floors + 0.02, at.y));
       // The style's own wall colors come first, so the depth around each window takes them too.
       vec3 limestone=vec3(.89,.825,.70);
       if(!known && uDistrict>=0.0){
@@ -347,7 +363,8 @@ export const buildingFragment = /* glsl */ `
       if (separate) {
         plainWindow = 1.0 - local;
         float inset = uFront.x + (pick - 0.5) * 0.06;
-        hole = mix(hole, vec4(inset, 1.0 - inset, uFront.y, 0.82), local);
+        float sill = uFront.y + 0.005 * raise * (1.0 - step(1.0, at.y));
+        hole = mix(hole, vec4(inset, 1.0 - inset, sill, 0.82), local);
       }
       #endif
       pane = band(at.x, hole.x, hole.y, px.x) * band(at.y, hole.z, hole.w, px.y) * body;
@@ -396,7 +413,8 @@ export const buildingFragment = /* glsl */ `
       if (facade < 0.5 || facade > 1.5) glass *= 1.0 - near * 0.45 * max(smoothstep(hole.w - 0.13, hole.w, within.y) * step(hole.w, 0.95), 1.0 - smoothstep(hole.x, hole.x + 0.09, within.x));
       // A sill or slab line catches the light under each row.
       if (facade < 0.5 || (facade > 1.5 && facade < 2.5)) {
-        float sill = band(at.y, hole.z - 0.09, hole.z, px.y);
+        float sill = band(at.y, hole.z - 0.09, hole.z, px.y) * step(firstRow, max(0.0, at.y));
+        if (recorded > 0.0) sill *= body;
         #if defined(SURFACES) || defined(TILED)
         // Narrow trim disappears before it can shimmer. Keep the original floor line in the distance.
         if (separate && vDist < 180.0) {
@@ -428,7 +446,9 @@ export const buildingFragment = /* glsl */ `
           #endif
         }
         #endif
-        paint *= 1.0 + 0.12 * sill - 0.10 * band(at.y, 0.0, 0.06, px.y);
+        float seam = band(at.y, 0.0, 0.06, px.y);
+        if (recorded > 0.0) seam *= 1.0 - step(floors, at.y);
+        paint *= 1.0 + 0.12 * sill - 0.10 * seam;
       }
       if (facade > 0.5 && facade < 1.5) paint = mix(paint, vec3(0.55, 0.60, 0.64), known ? 0.2 : 0.75);
 
@@ -494,6 +514,9 @@ export const buildingFragment = /* glsl */ `
         // Where the hours of real shops are known, this made-up light steps back, so the open ones stand out.
         lamp = (0.3 + 0.6 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0))) * (1.0 - 0.6 * uHours);
       }
+      // Ceiling light restarts between rows, never halfway up a recorded window.
+      float lampPhase = recorded > 0.0 ? within.y : fract(max(vWall.y, 0.0) / 3.5);
+      lamp *= 0.72 + 0.4 * smoothstep(0.0, 1.0, lampPhase);
       // A cap along the top, with its shadow just below.
       float w = fwidth(vWall.y), cap = smoothstep(tall - top - w, tall - top + w, vWall.y);
       paint *= 1.0 + 0.10 * cap;
@@ -511,8 +534,6 @@ export const buildingFragment = /* glsl */ `
     #ifdef SURFACES
     lit += uBeam * relief * (1.0 - pane) * (1.0 - uHelp) * (roof ? 1.0 - uSnow : 1.0);
     #endif
-    // Ceiling lights are brighter than the floor beneath them.
-    lamp *= 0.72 + 0.4 * smoothstep(0.0, 1.0, fract(max(vWall.y, 0.0) / 3.5));
     float warm = hash(vec3(seed, 2.9, 5.1));
     vec3 lamps = mix(vec3(1.0, 0.72, 0.40), vec3(0.86, 0.90, 0.92), warm * warm) * lamp * pane * uNight;
     // Walls darken near the street, where less sky reaches them.
@@ -1402,8 +1423,15 @@ const wet = /* glsl */ `
 
 export const streetVertex = /* glsl */ `
   attribute float aAlong; attribute vec3 aRoad; attribute vec3 aLie; attribute vec3 aWay;
+  #ifdef SURVEYED_BANDS
+  attribute vec2 aBand;
+  varying vec2 vBand;
+  #endif
   varying vec4 vRoad; varying vec3 vPos; varying float vDist; varying vec3 vLie; varying vec3 vWay;
   void main() {
+    #ifdef SURVEYED_BANDS
+    vBand = aBand * 0.001;
+    #endif
     vRoad = vec4(aRoad.x/512.0, aRoad.z/128.0, aRoad.y/512.0, aAlong); vLie = aLie; vWay = aWay; vPos = (modelMatrix * vec4(position, 1.0)).xyz;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;
@@ -1416,6 +1444,9 @@ export const streetFragment = /* glsl */ `
   ${photo}
   ${sunlight}
   uniform float uWalk; uniform float uStorm;
+  #ifdef SURVEYED_BANDS
+  varying vec2 vBand;
+  #endif
   varying vec4 vRoad; varying vec3 vPos; varying float vDist;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -1442,9 +1473,16 @@ export const streetFragment = /* glsl */ `
     #ifdef PITS
     cutPits(vPos.xz);
     #endif
-    float across = vRoad.x, free = vRoad.y, half_ = vRoad.z, along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
+    float across = vRoad.x, free = vRoad.y, half_ = abs(vRoad.z), along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
     // Differentiate before wrapping so a stripe boundary cannot widen into a seam.
-    float stripeAA = clamp(fwidth(across / 1.3), .001, .249);
+    float band = across / 1.3, margin = 0.5;
+    #ifdef SURVEYED_BANDS
+    if (vBand.x > 0.5) {
+      band = (across - vBand.y) / vBand.x + 0.5;
+      margin = 0.07;
+    }
+    #endif
+    float stripeAA = clamp(fwidth(band), .001, .249);
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
     // Where a place says which of its streets have small setts, every stone lies in rows across its street.
@@ -1505,8 +1543,9 @@ export const streetFragment = /* glsl */ `
       // Dashes between lanes, which stop before a crossing.
       if (half_ >= 4.0) line = max(line, within(off, -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
       if (half_ >= ${FOUR_LANES / 2}) line = max(line, within(abs(off - half_ * 0.5), -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
-      if (half_ >= 3.0) {
-        line = max(line, within(free, 1.0, 4.0) * (1.0-smoothstep(.25-stripeAA,.25+stripeAA,abs(fract(across / 1.3)-.5))) * step(off, half_ - 0.5));
+      // A negative width keeps surveyed paint on a narrow street.
+      if (half_ >= 3.0 || vRoad.z < 0.0) {
+        line = max(line, within(free, 1.0, 4.0) * (1.0-smoothstep(.25-stripeAA,.25+stripeAA,abs(fract(band)-.5))) * step(off, half_ - margin));
         line = max(line, within(free, 5.2, 5.6) * step(off, half_ - 0.4));
       }
       c = mix(c, vec3(0.80, 0.80, 0.77), line * worn);

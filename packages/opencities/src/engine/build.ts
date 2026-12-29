@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { flowers } from "./season.ts";
-import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
+import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules, trafficLines } from "./traffic.ts";
 import { kindOf, seedOf } from "./fleet-kinds.ts";
-import { placement, spotOf } from "./lanes.ts";
+import { aroundRefuges, placement, spotOf, type RefugeGuide } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
 import { CONTRIBUTED, flatten } from "./data.ts";
-import { type Part, partSteps, partGeometry, setBack, trimsAttic } from "./parts.ts";
+import { type DoorSpots, type Sills, type Part, partSteps, partGeometry, windowRows, fitsBesideDoor, fitSills, fitsReturn, foldedBays, setBack, trimsAttic } from "./parts.ts";
 import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
@@ -19,7 +19,7 @@ import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
-import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
+import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf, terrainInSteps } from "./hills.ts";
 import { sandOnIslands } from "./islets.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
 
@@ -35,6 +35,9 @@ export type SceneData = {
   stadiums: [height: number, ...ring: number[]][];
   /** Real sections of some buildings, which take the place of their plain blocks. */
   parts?: Part[];
+  /** A door takes the place of an estimated ground-floor window. */
+  doors?: DoorSpots;
+  sills?: Sills;
   roads: [width: number, ...line: number[]][];
   green: number[][];
   /** Plots of farmland, by how green they are: 0 is bare soil, 1 young crops, 2 lush ones. */
@@ -66,6 +69,10 @@ export type SceneData = {
   banks?: number[];
   /** Which of the main roads, and of the raised ones, are one-way. Their lines run the way the traffic goes. Places built before this have none. */
   oneWay?: { roads: number[]; decks: number[] };
+  /** Indices of measured stretches that still carry the traffic of the adjoining main road. */
+  throughRoads?: number[];
+  /** Lane guides around pedestrian islands, for the first street frame on this map or a neighbor. */
+  refuges?: RefugeGuide[];
   /** What holds up the others, each as [east, north, height of the road, direction, width of the road]. */
   posts?: number[][];
   /** Landmarks redrawn from a laser scan. */
@@ -100,7 +107,7 @@ const UNITS_WITHIN = 1600;
 
 export type Known = (id: string | 0) => number;
 
-export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" | "gone" | "joinedFrom">, ground: Ground, known: Known, look?: Look, numbers = numbersOf(data.buildings.length, data.gone), localRoofs = false, packed = false) {
+export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" | "gone" | "joinedFrom" | "doors" | "sills">, ground: Ground, known: Known, look?: Look, numbers = numbersOf(data.buildings.length, data.gone), localRoofs = false, packed = false) {
   let foot = 0;
   const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4 });
   type About = readonly [seed: number, kind: number, facade: number, height: number];
@@ -135,14 +142,35 @@ export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" 
     const s = (index * 7.31) % 97;
     const facade = facadeOf(height / 2, rollOf(index, 1), look?.glass), about = [s, k, facade, h] as const;
     const bay = bayOf(facade, k, height / 2, s, look?.front);
+    const entries = data.doors && id && k < 3 && facade === FACADE.punched && h >= 2.6 && h <= 12 ? data.doors[id] : undefined;
     // Each long wall holds a whole number of windows. Short pieces of a curve share them.
     let bays = 0;
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length];
       const len = a.distanceTo(b);
-      const whole = len > bay * 1.5, from = whole ? Math.ceil(bays) : bays;
-      const to = from + (whole ? Math.round(len / bay) : len / bay);
-      wall(a.x, -a.y, b.x, -b.y, 0, h, (b.y - a.y) / len, (b.x - a.x) / len, from, to, 0, h, about);
+      const whole = len > bay * 1.5;
+      const short = !whole && index < CONTRIBUTED && k < 3 && facade === FACADE.punched && h >= 2.6 && h <= 12 && look?.front;
+      let from = whole ? Math.ceil(bays) : bays, to = from + (whole ? Math.round(len / bay) : len / bay);
+      if (short && fitsReturn(ring, i, bay, len, from, to, short.inset)) {
+        from = Math.floor(from);
+        to = from + 1;
+      }
+      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len;
+      const folds = short ? foldedBays(ring, i, bay, from, to, short.inset) : 0;
+      const floors = folds ? Math.max(1, Math.round((h - (h > 7 ? 1.2 : 0.3)) / 3.5)) : 1;
+      let runs = (entries || folds) && look?.front ? windowRows(a, b, len, from, to, look.front.inset, entries, undefined, 0, 1, floors, 0, folds) : undefined;
+      const finish = entries && short && fitsBesideDoor(ring, i, bay, len, short, runs, entries, ground, foot, h);
+      if (entries && look?.front && index < CONTRIBUTED) runs = fitSills(a, b, from, to, look.front, runs, entries, ground, foot, h, !!finish, data.sills?.[id]);
+      if (!runs) wall(a.x, -a.y, b.x, -b.y, 0, h, nx, nz, from, to, 0, h, about);
+      else {
+        let x = a.x, z = -a.y, u = from;
+        for (const { end, skip, raise = 0 } of runs) {
+          const t = end / (to - from), bx = a.x + (b.x - a.x) * t, bz = -a.y + (a.y - b.y) * t;
+          const flags = 4 * skip + 16 * raise;
+          wall(x, z, bx, bz, 0, h, nx, nz, u, finish && !skip ? Math.ceil(to) : from + end, 0, h, flags ? [s, k + flags, facade, h] : about);
+          x = bx; z = bz; u = from + end;
+        }
+      }
       bays = to;
     });
     // Most flat roofs sit a little below the top of the wall.
@@ -350,7 +378,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
     const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
-    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
+    const terrain = await terrainInSteps(data.hills, Boolean(extras.stream), rest);
+    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small, terrain);
     scene.add(hills.mesh);
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
     if (shore && hills.beaches) { shore.defines.SHORE = 1; Object.assign(shore.uniforms, hills.beaches); }
@@ -496,10 +525,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     if (extras.christmas && !homes.includes(rows)) homes.push(rows);
     const known = (id: string | 0) => k[id] ?? 0;
     const steps: (() => void)[] = [], step = (make: Standing["make"], defines: Defines, model?: number) => steps.push(() => put(make, defines, model));
-    const own = { ...data, stadiums: [], buildings: b.map(([, ...rest]) => rest as SceneData["buildings"][number]) }, numbers = b.map(([n]) => n), heavy = new Set(x.map(([group]) => group)), sections = [...p.filter((r) => !heavy.has(r[8])), ...t];
+    const own = { ...data, doors: rows.doors, sills: rows.sills, stadiums: [], buildings: b.map(([, ...rest]) => rest as SceneData["buildings"][number]) }, numbers = b.map(([n]) => n), heavy = new Set(x.map(([group]) => group)), sections = [...p.filter((r) => !heavy.has(r[8])), ...t];
     if (b.length) step(() => buildingGeometry(own, ground, known, look, numbers, extras.stream, true), { SURFACES: 1 });
     for (const some of inTurn(sections)) {
-      const { prepare, make } = partSteps(some, known, ground, look, true);
+      const { prepare, make } = partSteps(some, known, ground, look, true, rows.doors, rows.sills);
       steps.push(...prepare);
       step(make, { PAINT: 1, SURFACES: 1 });
     }
@@ -541,15 +570,17 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
   const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
-  const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
-  for (const { road: [wide, ...line] } of nearest) {
+  // Position each lamp at the measured curb, but match it to the joined street in explore mode.
+  const lines = trafficLines(data.roads, data.throughRoads);
+  const nearest = (look.country ? [] : data.roads).map((road, i) => ({ road, street: lines[i][0], away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
+  for (const { road: [wide, ...line], street } of nearest) {
     if (spots.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
     for (let i = 0; i + 3 < line.length; i += 2) {
       const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
       for (; next < long; next += wide >= 11 ? 26 : 38) {
         const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
-        spots.push([x, ground(x, -y) + 8, -y, wide]);
+        spots.push([x, ground(x, -y) + 8, -y, street]);
         side = -side;
       }
       next -= long;
@@ -612,7 +643,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 
   // Traffic on the main roads.
-  const busy = (r: Road) => r[0] >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
+  const busy = (r: Road) => r[0] >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(lines.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(lines.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
   /** The routes where all traffic goes one way. */
   const oneWay = new Set(routes.slice(both.length)), singleDecks = new Set(data.oneWay?.decks);
   const raised = new Map<THREE.Vector2[], number[]>(), widths = streets.map((s) => s[0]), country = extras.country ?? "";
@@ -786,7 +817,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       if (on === real) return;
       real = on; famous?.close(on); traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint;
       if (on) {
-        place ??= placement(cars, ground, extras.left);
+        // A late street file must never move a car sideways between frames.
+        place ??= placement(cars, ground, extras.left, data.refuges?.length ? aroundRefuges(data.refuges) : undefined);
         // The map next door has traffic too, but no lights of its own.
         if (!rules) this.obey({ stops: [], round: { value: 0 } });
         drive(0);
@@ -866,7 +898,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       scene.add(dressing)
 
     },
-    streets: () => [...streets, ...data.roads.filter((r) => !busy(r))],
+    streets: () => [...streets, ...lines.filter((r) => !busy(r))],
     /** Where each car is while someone roams, and which way it goes. */
     cars: solid,
     trafficState: cars,
@@ -914,7 +946,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Steps that add a square's small pieces to what `square` built. */
     small(rows: Rows, small: Rows, fresh: boolean) {
-      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look, beside), { PAINT: 1, SURFACES: 1 }, fresh); if (castTo.y) spread(added); }; });
+      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look, beside, false, rows.doors, rows.sills), { PAINT: 1, SURFACES: 1 }, fresh); if (castTo.y) spread(added); }; });
     },
     /** Mounts all of one square together and lets the caller release it again. */
     mountSquare(spot: Spot, rows: Rows, fresh: boolean) {

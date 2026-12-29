@@ -5,6 +5,8 @@ import { FACADE } from "./shaders.ts";
 
 /** A building's true shape: walls and roof as triangles. Corners are east, up and north in decimeters, each written as the change from the one before it. */
 export type Model = {
+  /** Low walls on a walkable roof. Two local ends (east, up, north), height, half-width and maximum contact distance, in cm relative to near and foot. */
+  parapets?: [number, number, number, number, number, number, number, number, number][];
   /** Construction outlines in half meters, so shared tiles can rebuild the yard on their own ground. */
   site?: number[][];
   /** People can walk through it, as on a bridge. */ open?: boolean; /** Other buildings stand inside its outline, as within a city wall, so only the shape itself can be tapped. */ hollow?: boolean; /** Ways through it on foot, such as a gate under a wall: how wide and how high above the street, then the two ends, all in decimeters. */ gates?: [width: number, height: number, ax: number, ay: number, bx: number, by: number][]; /** A detailed version waits in the `near` folder: how far east and north of the center its own spot is, in decimeters. */ near?: [east: number, north: number]; name?: string; id?: string; /** The houses of a row, to tap one by one: each with its map id, how high it is, and its outline as east and north, all in decimeters. */ houses?: [id: string, high: number, ...ring: number[]][]; /** The street, in decimeters. */ foot: number; corners: number[]; faces: [color: string, kind: keyof typeof KINDS, ...corner: number[]][] };

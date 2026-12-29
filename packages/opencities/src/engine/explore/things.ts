@@ -19,6 +19,11 @@ export function thingsOf(ground: Ground, roads: Roads) {
   const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), signs = new Map<number, Post[]>(), hedges = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
   const furniture = new Map<number, Post[]>();
   const cars: Block[] = [];
+  let bushes: Post[] = [], gates: Post[] = [];
+  const barriers = () => {
+    hedges.clear();
+    for (const list of [bushes, gates]) for (const p of list) put(hedges, p);
+  };
   let lamps: Post[] = [], mail: Post[] = [], named: Post[] = [], furnishings: Furnishing[] = [], revision = 0, changes = 0, planting = 0;
   /** One number for each square. Text took twice as long, and Warsaw has 178,000 trees to sort when someone starts to walk. */
   const square = (i: number, j: number) => i * 65536 + j, key = (x: number, z: number) => square(Math.floor(x / CELL), Math.floor(z / CELL));
@@ -57,7 +62,9 @@ export function thingsOf(ground: Ground, roads: Roads) {
     /** The postboxes that stand now. Where they stand is real, so street signs and furniture keep out of their way. */
     box(list: Post[]) { mail = list; revision++; changes++; boxes.clear(); for (const p of list) put(boxes, p); },
     /** The hedges and shrubs close by, each as a row of posts. */
-    hedge(list: Post[]) { hedges.clear(); for (const p of list) put(hedges, p); },
+    hedge(list: Post[]) { bushes = list; barriers(); },
+    /** Open gates are solid along the walls and clear in the middle. */
+    yards(list: Post[]) { gates = list; barriers(); },
     /** Goes up for everything that street signs keep clear of. */
     get revision() { return revision; },
     /** Goes up when anything in `standing` may have changed, street signs too. */

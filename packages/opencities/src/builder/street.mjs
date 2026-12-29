@@ -1,5 +1,5 @@
 // Everything street level needs beyond the map itself. `npm run new` runs this, so no place needs work by hand.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import timeZoneAt from "@photostructure/tz-lookup";
 import { CLOSED } from "../sources.mjs";
@@ -53,6 +53,21 @@ const withCenter = (e) => {
   return line.length ? { ...e, center: { lat: mid("lat"), lon: mid("lon") } } : e;
 };
 
+/** Check before "new" replaces any files. Surveys use meters from the old center.
+ * A smaller map can lose their walls, and paving is cut to the old terrain grid. */
+export function requireStreetGrid(folder, old, center, reach) {
+  const sameCenter = old?.center?.[0] === center[0] && old?.center?.[1] === center[1];
+  if (sameCenter && old.reach === reach) return;
+  const file = join(folder, "street.json");
+  if (!existsSync(file)) return;
+  const street = JSON.parse(readFileSync(file, "utf8"));
+  const paving = street.asphalt?.length || street.aprons?.length || street.zebras?.length || street.refuges?.length;
+  if (!paving && !street.doors?.length && !street.yardGates?.length) return;
+  if (sameCenter && reach > old.reach && !paving) return;
+  const keep = Array.isArray(old?.center) && old.reach ? `Run again with --at=${old.center.join(",")} --reach ${old.reach} to keep the same map.` : "Restore the original place.json first.";
+  throw new Error(`The surveyed details in ${file} need their original map or a new survey on the changed grid. ${keep}`);
+}
+
 /** Writes `street.json`. Running it again fills the gap if the map was busy. `extract` is a downloaded map, which saves asking at all. */
 export async function addStreet(folder, say, { extract } = {}) {
   const json = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), place = json("place.json"), scene = json("scene.json"), [lat, lon] = place.center, today = new Date().toISOString().slice(0, 10);
@@ -85,8 +100,14 @@ export async function addStreet(folder, say, { extract } = {}) {
     }
     // The coarse zone lookup puts Petra across the border in winter.
     const timeZone = place.id?.startsWith("jo/") ? "Asia/Amman" : timeZoneAt(lat, lon);
-    const about = { paths, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone, raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
+    // Surveyed details are curated separately from the shop extract.
+    const previous = existsSync(join(folder, "street.json")) ? json("street.json") : {};
+    const keep = (id) => drawn.has(id) && !place.private?.includes(id);
+    const doors = previous.doors?.filter(([id]) => keep(id));
+    const yardGates = previous.yardGates?.filter(([a, , , b]) => keep(a) && keep(b));
+    const about = { paths, doors, yardGates, asphalt: previous.asphalt, aprons: previous.aprons, zebras: previous.zebras, refuges: previous.refuges, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone, raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
     writeFileSync(join(folder, "street.json"), `${JSON.stringify(about).slice(0, -1)},"shops":[\n${shops.map((s) => JSON.stringify(s)).join(",\n")}\n]}\n`);
+    if (yardGates?.length < previous.yardGates?.length && about.aprons?.length) say("A yard gate was removed. Check whether its approach still needs a slope in street.json.");
     const up = Object.keys(about.raised).length;
     say(`Street level: ${shops.length} shops and restaurants, ${shops.filter((s) => s.hours).length} with opening hours, and ${up === 1 ? "1 building that stands" : `${up} buildings that stand`} above the street.`);
   } catch (e) { missing = true; say(`Shops for street level couldn't be read: ${e.message}`); }

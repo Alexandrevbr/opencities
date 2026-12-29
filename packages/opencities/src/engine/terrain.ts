@@ -27,26 +27,43 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
     normal[k + 2] = z / long;
   };
 
-  function exact({ x0, z0, x1, z1 }: Bounds, compact = false) {
+  // Large terrain is built a few rows at a time. Both paths write exactly the same buffers.
+  function* exactSteps({ x0, z0, x1, z1 }: Bounds, compact = false) {
     const width = x1 - x0 + 1, depth = z1 - z0 + 1, n = fine?.across ?? 1, w = n + 1;
     const inside: [number, number][] = [];
-    if (finer?.size) for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) if (finer.has(j * across + i)) inside.push([i, j]);
+    if (finer?.size) {
+      // For a whole map there can be hundreds of ordinary cells per refined cell.
+      if (x0 === 0 && z0 === 0 && x1 === last && z1 === last) {
+        for (const key of finer.keys()) {
+          const i = key % across, j = Math.floor(key / across);
+          if (i >= 0 && j >= 0 && i < last && j < last) inside.push([i, j]);
+        }
+        inside.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      } else {
+        for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) if (finer.has(j * across + i)) inside.push([i, j]);
+      }
+    }
     const corners = width * depth + inside.length * w * w;
     const positions = new Float32Array(corners * 3), normals = new Float32Array(positions.length);
     const indices = new (compact && corners < 65536 ? Uint16Array : Uint32Array)(((width - 1) * (depth - 1) + inside.length * (n * n - 1)) * 6);
-    let k = 0, next = width * depth;
-    for (let j = 0; j < depth; j++) for (let i = 0; i < width; i++) {
-      const a = j * width + i;
-      vertex(positions, normals, a * 3, x0 + i, z0 + j);
-      if (i + 1 === width || j + 1 === depth || finer?.has((z0 + j) * across + x0 + i)) continue;
-      const d = a + width;
-      indices[k++] = a;
-      indices[k++] = d;
-      indices[k++] = a + 1;
-      indices[k++] = a + 1;
-      indices[k++] = d;
-      indices[k++] = d + 1;
+    let k = 0, next = width * depth, slot = 0;
+    for (let j = 0; j < depth; j++) {
+      if (j && j % 32 === 0) yield;
+      for (let i = 0; i < width; i++) {
+        const a = j * width + i;
+        vertex(positions, normals, a * 3, x0 + i, z0 + j);
+        if (i + 1 === width || j + 1 === depth) continue;
+        if (slot < inside.length && inside[slot][0] === x0 + i && inside[slot][1] === z0 + j) { slot++; continue; }
+        const d = a + width;
+        indices[k++] = a;
+        indices[k++] = d;
+        indices[k++] = a + 1;
+        indices[k++] = a + 1;
+        indices[k++] = d;
+        indices[k++] = d + 1;
+      }
     }
+    if (inside.length) yield;
     const small = cell / n;
     // A corner beside finer ground takes its light from the finer heights, or a riverbank one square away would darken the water.
     const step = (i: number, j: number, di: number, dj: number) => {
@@ -62,7 +79,9 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
       const i = c % across, j = Math.floor(c / across), p = ((j - z0) * width + i - x0) * 3, x = step(i, j, -1, 0) - step(i, j, 1, 0), z = step(i, j, 0, -1) - step(i, j, 0, 1), long = Math.hypot(x, 2 * small, z);
       normals[p] = x / long; normals[p + 1] = (2 * small) / long; normals[p + 2] = z / long;
     }
-    for (const [i, j] of inside) {
+    for (let h = 0; h < inside.length; h++) {
+      if (h % 192 === 0) yield;
+      const [i, j] = inside[h];
       const square = j * across + i, own = finer!.get(square)!;
       // Heights one small step past the square come from the next one, so the light doesn't break at its sides.
       const outside = (a: number, b: number) => {
@@ -91,6 +110,14 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
       next += w * w;
     }
     return geometryOf(positions, normals, indices);
+  }
+
+  function exact(bounds: Bounds, compact = false) {
+    const steps = exactSteps(bounds, compact);
+    for (;;) {
+      const part = steps.next();
+      if (part.done) return part.value;
+    }
   }
 
   function coarse({ x0, z0, x1, z1 }: Bounds, ground: Ground) {
@@ -133,7 +160,7 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
     return geometryOf(new Float32Array(positions), new Float32Array(normals), new Uint16Array(indices));
   }
 
-  return { exact, coarse };
+  return { exact, exactSteps, coarse };
 }
 
 function distanceTo({ min, max }: THREE.Box3, { x, z }: Point) {

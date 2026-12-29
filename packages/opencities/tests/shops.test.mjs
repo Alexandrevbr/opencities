@@ -7,6 +7,7 @@ import { groundOf } from "../src/engine/hills.ts";
 import { solidsOf } from "../src/engine/pick.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { nowIn, openNow, readHours } from "../src/engine/explore/hours.ts";
+import { joined, trafficLines } from "../src/engine/traffic.ts";
 import { signalsNear, streetOf } from "../src/engine/explore/posts.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { hang, shopsOf } from "../src/engine/explore/shops.ts";
@@ -61,6 +62,16 @@ test("traffic lights stand beside a crossing, facing the drivers, and take turns
   assert.equal(all.filter((s) => s.first).length, 2);
   assert.equal(signalsNear(roadsOf([[6, -400, 0, 400, 0], [6, 0, -400, 0, 400]]), 0, 0, 100).length, 0);
 });
+test("lamps at a measured curb match the joined through street at both limits of its narrowing", () => {
+  for (const width of [8, 8.6, 8.7, 8.99]) {
+    const roads = [[9, -200, 0, 0, 0], [width, 0, 0, 200, 0], [width, 0, 0, 0, 100]];
+    const lines = trafficLines(roads, [1]), net = roadsOf(joined(lines));
+    assert.equal(streetOf(net, [30, 8, roads[1][0] / 2, lines[1][0]]).road, 0);
+    assert.equal(streetOf(net, [roads[2][0] / 2, 8, -30, lines[2][0]]).road, 1);
+    assert.equal(streetOf(net, [30, 8, 3.8, lines[1][0]]), null);
+  }
+});
+
 test("a lamp knows its own street", () => assert.equal(streetOf(roadsOf([[12, -400, 0, 400, 0], [6, 0, -400, 0, 400]]), [30, 8, 6, 12]).road, 0));
 
 function signFixture(t, centers, records, upstairs) {

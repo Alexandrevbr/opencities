@@ -10,6 +10,25 @@ import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
 import { checkRails } from "../../../packages/opencities/src/check.mjs";
 import { readSurvey } from "./angers-tram.mjs";
 
+// At boulevard Charles Barangé, two ordinary tracks bend just beyond the
+// bridge. End the banks at the mapped bends so their slopes cannot project
+// diagonally into the road below. Keep all rail points and train paths.
+function splitBanks(tracks) {
+  for (const track of tracks) {
+    if (track[0] !== 1) continue;
+    let x = 0, y = 0, up = 0;
+    for (let i = 1; i + 3 < track.length; i += 3) {
+      x += track[i];
+      y += track[i + 1];
+      up += track[i + 2];
+      if (i > 1 && ((x === -9304 && y === -17621) || (x === -9346 && y === -16939))) {
+        tracks.push([track[0], x, y, up, ...track.splice(i + 3)]);
+        break;
+      }
+    }
+  }
+}
+
 const [folder = "places/fr/angers", extract = ".cache/pdl.osm.pbf"] = process.argv.slice(2);
 const read = (file) => JSON.parse(readFileSync(join(folder, file), "utf8"));
 const scene = read("scene.json"), place = read("place.json");
@@ -42,6 +61,7 @@ function levelStreet({ half, across, steps }) {
 }
 if (levelStreet(scene.hills)) corrected = true;
 const rails = layRails(layers, place, scene, console.log);
+splitBanks(rails.tracks);
 const ground = groundOf(scene.hills), { hypot, round, max, min, abs } = Math;
 const gap = (p, q) => hypot(p.x - q.x, p.y - q.y);
 const key = (p) => [round(p.x * 10), round(p.y * 10)].join();

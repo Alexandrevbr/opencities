@@ -2,12 +2,12 @@
 
 Checked 2026-12-28. See [the data licence](../../../DATA-LICENSE.md). The new landmark models by Alexandrevbr are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data and photographs used for reference retain their own licences. No reference photograph is embedded in a model.
 
-- © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). [Geofabrik's Pays de la Loire extract](https://download.geofabrik.de/europe/france/pays-de-la-loire.html) dated 2026-12-27 supplied buildings, roads, railways, vegetation, water and street features. The [municipal boundary](https://www.openstreetmap.org/relation/178351) gives the place and population.
-- IGN, [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0). [BD TOPO](https://geoservices.ign.fr/bdtopo) supplied building heights at the eaves and materials. [BD ORTHO](https://geoservices.ign.fr/bdortho) supplied aerial photographs and treetops. LiDAR HD supplied [ground heights (MNT)](https://www.data.gouv.fr/datasets/mnt-lidar-hd) and [surface heights (MNS)](https://www.data.gouv.fr/datasets/mns-lidar-hd). The grids use Lambert-93. The local palette approximates slate, schist, limestone and render.
+- © OpenStreetMap contributors, [ODbL 1.0][ref-odbl]. [Geofabrik's Pays de la Loire extract][ref-pdl] dated 2026-12-27 supplied buildings, roads, railways, vegetation, water and street features. The [municipal boundary](https://www.openstreetmap.org/relation/178351) gives the place and population.
+- IGN, [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0). [BD TOPO][ref-topo] supplied building heights at the eaves and materials. [BD ORTHO][ref-ortho] supplied aerial photographs and treetops. LiDAR HD supplied [ground heights (MNT)][ref-mnt] and [surface heights (MNS)][ref-mns]. The grids use Lambert-93. The local palette approximates slate, schist, limestone and render.
 
 ## Château d’Angers
 
-The tower centres and interior plans follow [the castle site](https://www.openstreetmap.org/relation/6370229) and [the wall](https://www.openstreetmap.org/way/126960332). Decks, ridges and the dry ditch come from IGN LiDAR HD MNS and MNT on a 0.5 m grid, bounds 431780,6713650 to 432090,6713930. The [monument guide, page 6](https://www.chateau-angers.fr/var/cmn_inter/storage/original/application/1dbf1443c9d6d6c6f19585e2cdaadb47.pdf#page=6) gives the widths of the towers.
+Tower centres and rooms follow [the site](https://www.openstreetmap.org/relation/6370229) and [the wall](https://www.openstreetmap.org/way/126960332). Decks, ridges and dry ditch use IGN LiDAR HD MNS/MNT at 0.5 m, 431780,6713650 to 432090,6713930. The [monument guide, page 6](https://www.chateau-angers.fr/var/cmn_inter/storage/original/application/1dbf1443c9d6d6c6f19585e2cdaadb47.pdf#page=6) gives the widths of the towers.
 
 [Carsten Steger, aerial view from the southeast](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Ch%C3%A2teau_d%27Angers_(view_from_the_southeast).jpg) (CC BY-SA 4.0) and [Kev22, entrance and moat](https://commons.wikimedia.org/wiki/File:Angers_-_Ch%C3%A2teau_(Entr%C3%A9e_et_foss%C3%A9).jpg) (CC BY-SA 3.0) informed the bands, colours and roof forms. Arrow slits, garden beds and masonry details are estimates.
 
@@ -16,7 +16,7 @@ The tower centres and interior plans follow [the castle site](https://www.openst
 Original model by Alexandrevbr (CC BY 4.0), drawn with `site/scripts/art/angers-cathedrale.mjs`. Sources checked 2026-12-28.
 
 - © OpenStreetMap contributors (ODbL), [cathedral footprint](https://www.openstreetmap.org/way/126915366) and [porch footprint](https://www.openstreetmap.org/way/1497869722).
-- IGN LiDAR HD, [surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [ground](https://www.data.gouv.fr/datasets/mnt-lidar-hd), Licence Ouverte 2.0. Both grids were sampled at 0.5 m in Lambert-93, extent 432224,6713724 to 432424,6713924. At the north spire the difference is 120.30 − 43.92 = 76.38 m. The south spire measures 75.4 m and the lantern 59.4 m. The nave was under a protective cover, so the model uses the slope of the transept.
+- IGN LiDAR HD, [surface][ref-mns] and [ground][ref-mnt], Licence Ouverte 2.0. Both grids were sampled at 0.5 m in Lambert-93, extent 432224,6713724 to 432424,6713924. At the north spire the difference is 120.30 − 43.92 = 76.38 m. The south spire measures 75.4 m and the lantern 59.4 m. The nave was under a protective cover, so the model uses the slope of the transept.
 - [Ville d’Angers, heritage inventory](https://www.angers.fr/ressources_opendata/merimee/IA49000779.html) for the towers and side chapels. The recent shelter is a simple volume with the dimensions and openings given by [Destination Angers](https://www.destination-angers.com/tourisme/inspirations/patrimoine-culture/cathedrale-saint-maurice-angers-portail-polychrome-galerie-kengo-kuma/).
 - Open photographs on Wikimedia Commons used for visual reference only. [West façade by Ввласенко](https://commons.wikimedia.org/wiki/File:Saint-Maurice_cathedral,_west_facade._Angers,_France.jpg) (CC BY-SA 3.0), [north tower by GO69](https://commons.wikimedia.org/wiki/File:Angers_(49)_Cath%C3%A9drale_Saint-Maurice_-_Ext%C3%A9rieur_-_Massif_occidental_-_04.jpg) (CC BY-SA 4.0) and [chevet by Ikmo-ned](https://commons.wikimedia.org/wiki/File:FrancePaysDeLoireAngersCathedraleStMauriceChevet.jpg) (CC BY-SA 3.0). Stonework, windows and colours are estimates.
 
@@ -40,14 +40,14 @@ The [road axis](https://www.openstreetmap.org/way/1182640967) and [bridge outlin
 
 ## La Doutre
 
-**La Trinité and the Ronceray abbey church, 2026-12-28.** Their ridge lines and lanterns were measured on IGN [MNS](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [MNT](https://www.data.gouv.fr/datasets/mnt-lidar-hd) LiDAR HD (Licence Ouverte 2.0), 0.5 m grid, EPSG:2154 bounds 431790,6714290,431940,6714430. [La Trinité](https://pop.culture.gouv.fr/notice/merimee/IA49000784), [Ronceray](https://www.angers.fr/ressources_opendata/merimee/IA49000787.html) and [the city's guide](https://www.angers.fr/vivre-a-angers/culture/patrimoine/angers-patrimoine/ressources/fiches-patrimoine/laissez-vous-conter-l-abbaye-du-ronceray-et-l-eglise-de-la-trinite/index.html) inform the roof shapes and stonework. Footprints from OpenStreetMap contributors ([Trinité](https://www.openstreetmap.org/way/126911103), [Ronceray](https://www.openstreetmap.org/way/1102901649), ODbL 1.0). The 50 and 35 m in the map described only the highest points. The naves rise to about 27 m. Colours, apertures and mouldings are estimates.
+**La Trinité and the Ronceray abbey church, 2026-12-28.** Their ridge lines and lanterns were measured on IGN [MNS][ref-mns] and [MNT][ref-mnt] LiDAR HD (Licence Ouverte 2.0), 0.5 m grid, EPSG:2154 bounds 431790,6714290,431940,6714430. [La Trinité](https://pop.culture.gouv.fr/notice/merimee/IA49000784), [Ronceray](https://www.angers.fr/ressources_opendata/merimee/IA49000787.html) and [the city's guide](https://www.angers.fr/vivre-a-angers/culture/patrimoine/angers-patrimoine/ressources/fiches-patrimoine/laissez-vous-conter-l-abbaye-du-ronceray-et-l-eglise-de-la-trinite/index.html) inform the roof shapes and stonework. Footprints from OpenStreetMap contributors ([Trinité](https://www.openstreetmap.org/way/126911103), [Ronceray](https://www.openstreetmap.org/way/1102901649), ODbL 1.0). The 50 and 35 m in the map described only the highest points. The naves rise to about 27 m. Colours, apertures and mouldings are estimates.
 
 ## Hôpital Saint-Jean
 
 Original exterior model by Alexandrevbr (CC BY 4.0), drawn with `site/scripts/art/angers-hopital.mjs`. Sources checked 2026-12-28.
 
 - © OpenStreetMap contributors (ODbL), [hospital](https://www.openstreetmap.org/way/1486263431), [hall](https://www.openstreetmap.org/way/126924377), [chapel](https://www.openstreetmap.org/way/1127464975) and [cloister](https://www.openstreetmap.org/way/126973782).
-- IGN LiDAR HD [surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [ground](https://www.data.gouv.fr/datasets/mnt-lidar-hd), Licence Ouverte 2.0. Sampled at 0.5 m in Lambert-93, extent 432026,6714567 to 432226,6714767. At the eastern finial the difference was 47.40 − 20.43 = 26.97 m. The ridge runs about 25.3 m above ground.
+- IGN LiDAR HD [surface][ref-mns] and [ground][ref-mnt], Licence Ouverte 2.0. Sampled at 0.5 m in Lambert-93, extent 432026,6714567 to 432226,6714767. At the eastern finial the difference was 47.40 − 20.43 = 26.97 m. The ridge runs about 25.3 m above ground.
 - [Musées d’Angers](https://musees.angers.fr/fileadmin/user_upload/hopital_saint_jean.pdf#page=1) and the [municipal inventory](https://www.angers.fr/ressources_opendata/merimee/IA49000809.html) for the hall and cloister. [East façade by Sémhur](https://commons.wikimedia.org/wiki/File:Fa%C3%A7ade_de_l'ancien_h%C3%B4pital_Saint-Jean_-_Angers_-_20090624.jpg) (CC BY-SA 4.0) and [cloister by Patrick89](https://commons.wikimedia.org/wiki/File:Hopital-St-Jean-Angers.jpg) (CC BY-SA 3.0) on Wikimedia Commons, used as visual references for the archways, paired columns, windows and colours.
 
 ## Irigo platforms and bridge alignments
@@ -62,7 +62,7 @@ At [Pont Confluences](https://www.openstreetmap.org/way/620138602) the axis runs
 
 ## Eight more churches
 
-Surveyed 2026-12-28. [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supply the outlines (ODbL 1.0), and the Ville d’Angers heritage records linked below describe the façades and towers. [IGN BD TOPO](https://geoservices.ign.fr/bdtopo) provides a cross-check on wall heights. Each church was sampled on a 140 × 140 m square of IGN LiDAR HD [MNS](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [MNT](https://www.data.gouv.fr/datasets/mnt-lidar-hd) at 0.5 m resolution (Licence Ouverte 2.0). The table gives the southwest corner of each square in Lambert-93. Heights are the peak surface elevation inside the footprint minus the median ground elevation over the same footprint, rounded to the nearest decimetre. Slate and stone colours, apertures, mouldings, pinnacles and secondary roofs are approximate.
+Surveyed 2026-12-28. [OpenStreetMap contributors][ref-odbl] supply the outlines (ODbL 1.0), and the Ville d’Angers heritage records linked below describe the façades and towers. [IGN BD TOPO][ref-topo] provides a cross-check on wall heights. Each church was sampled on a 140 × 140 m square of IGN LiDAR HD [MNS][ref-mns] and [MNT][ref-mnt] at 0.5 m resolution (Licence Ouverte 2.0). The table gives the southwest corner of each square in Lambert-93. Heights are the peak surface elevation inside the footprint minus the median ground elevation over the same footprint, rounded to the nearest decimetre. Slate and stone colours, apertures, mouldings, pinnacles and secondary roofs are approximate.
 
 | Municipal inventory | OSM | East, north (m) | Peak − ground | BD TOPO |
 | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ Surveyed 2026-12-28. [OpenStreetMap contributors](https://www.openstreetmap.org/
 
 ## Civic buildings, museums and sports venues
 
-OpenStreetMap footprints (© OpenStreetMap contributors, ODbL 1.0) and IGN LiDAR HD [surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [terrain](https://www.data.gouv.fr/datasets/mnt-lidar-hd) models (Licence Ouverte 2.0), checked 2026-12-28. Measurements use the 0.5 m grid in Lambert-93. Heights are the highest identified building returns minus the median ground within each footprint. The municipal inventories describe the older wings and roofs. The newer buildings use simple volumes. Colours, windows, mouldings, smaller roofs and roof equipment are estimates.
+2026-12-28. OSM footprints and IGN LiDAR HD [surface][ref-mns] and [terrain][ref-mnt] at 50 cm. Heights are the highest identified building returns minus the median ground within each footprint. The municipal inventories describe the older wings and roofs. The newer buildings use simple volumes. Colours, windows, mouldings, smaller roofs and roof equipment are estimates.
 
 | Place and plan | Surface − ground, in metres | Survey bounds in EPSG:2154 |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ OpenStreetMap footprints (© OpenStreetMap contributors, ODbL 1.0) and IGN LiDAR
 
 ## Hospital district
 
-© OpenStreetMap contributors (ODbL), [IGN LiDAR HD surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [ground](https://www.data.gouv.fr/datasets/mnt-lidar-hd) and [BD TOPO](https://geoservices.ign.fr/bdtopo) (Licence Ouverte 2.0), checked 2026-12-28. Measurements use the 50 cm grids in Lambert-93, extent 431850,6714800 to 432550,6715550. For each footprint the roof height is the maximum surface at least one metre inside the mapped edge, less the median terrain under the building. BD TOPO records cross-check the wings. Breaks between levels, small roof structures, window bands and colours are estimates.
+© OpenStreetMap contributors (ODbL), [IGN LiDAR HD surface][ref-mns] and [ground][ref-mnt] and [BD TOPO][ref-topo] (Licence Ouverte 2.0), checked 2026-12-28. Measurements use the 50 cm grids in Lambert-93, extent 431850,6714800 to 432550,6715550. Roof height is the maximum surface at least 1 m inside the outline less median ground. BD TOPO records cross-check the wings. Breaks between levels, small roof structures, window bands and colours are estimates.
 
 - [Institut de Biologie en Santé](https://www.openstreetmap.org/way/126907785), 59.73 − 34.53 m, rounded to 25.2 m. BD TOPO BATIMENT0000000313218891.
 - [Urgences maternité-gynécologie](https://www.openstreetmap.org/way/126907824), 32.83 − 21.68 m, rounded to 11.2 m. BD TOPO BATIMENT0000000313218866.
@@ -116,7 +116,7 @@ OpenStreetMap footprints (© OpenStreetMap contributors, ODbL 1.0) and IGN LiDAR
 
 ## Library, station parking, covered market and post office
 
-OpenStreetMap plans © OpenStreetMap contributors (ODbL 1.0). IGN LiDAR HD [surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [terrain](https://www.data.gouv.fr/datasets/mnt-lidar-hd) grids (Licence Ouverte 2.0), 0.5 m cells in Lambert-93. Checked 2026-12-28. Heights are the highest identified roof or chimney elevations less the median terrain within each plan. At the market hall the main roof surface is used, excluding isolated tall returns by the trees. Roof facets, colours, openings and trim are estimates.
+2026-12-28. OSM plans with 50 cm IGN [surface][ref-mns] and [terrain][ref-mnt] grids. Heights are the highest identified roof or chimney elevations less the median terrain within each plan. At the market hall the main roof surface is used, excluding isolated tall returns by the trees. Roof facets, colours, openings and trim are estimates.
 
 | Place and plan | Surface − ground, in metres | Survey bounds in EPSG:2154 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ OpenStreetMap plans © OpenStreetMap contributors (ODbL 1.0). IGN LiDAR HD [surf
 
 ## Northern Angers, Belle-Beille and neighbouring districts
 
-Named buildings with stepped roofs. Plans © OpenStreetMap contributors (ODbL 1.0). The [IGN LiDAR HD surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [bare-earth](https://www.data.gouv.fr/datasets/mnt-lidar-hd) surveys are under Licence Ouverte 2.0. Checked on 2026-12-28.
+2026-12-28. Stepped roofs on OSM plans, IGN [surface][ref-mns] and [bare earth][ref-mnt].
 
 The plans were projected into Lambert-93. On each 0.5 m grid, clusters of nearly level returns inside the walls give the terrace elevations. Each successive outline follows the area above the midpoint between two levels, clipped to its support. Isolated returns were discarded. The top uses the higher of the upper terrace estimate and the highest sustained patch on it, using a three-cell median filter followed by a three-cell minimum filter. Heights are relative to the median terrain under each plan. Elevations and differences are rounded separately. Small equipment, parapets, shallow slopes and setbacks are simplified. Glazing and colours are estimates based on building use and the local palette.
 
@@ -186,25 +186,23 @@ The plans were projected into Lambert-93. On each 0.5 m grid, clusters of nearly
 
 ## Stepped roofs south of the centre
 
-© OpenStreetMap contributors (ODbL), [IGN LiDAR HD surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [bare ground](https://www.data.gouv.fr/datasets/mnt-lidar-hd) (Licence Ouverte 2.0), checked 2026-12-28. Measurements use 50 cm grids in Lambert-93. Coordinates locate the centre of each plan’s bounding box. The first figure is the highest filtered roof return at least 85 cm inside the outline, the second is median ground under the building. The working grids are aligned with each building’s longest walls. A 3 by 3 median filter suppresses isolated returns. Heights are rounded after subtraction. Roof steps follow patches between the measured levels, simplified along the main building axes. Windows and colours are estimated.
-
-The [measurement table](LESSONS.md#southern-roof-measurements) pairs each plan with the IGN coordinates, ground and roof levels.
+© OpenStreetMap contributors (ODbL), IGN LiDAR HD [surface][ref-mns] and [ground][ref-mnt] (Licence Ouverte 2.0), checked 2026-12-28. The [measurement table](LESSONS.md#southern-roof-measurements) gives Lambert-93 bounding box centres, highest roof returns at least 85 cm inside each plan, and median ground levels. Use wall-aligned 50 cm grids, a 3 by 3 median filter and round after subtraction. Steps follow measured patches simplified along building axes. Windows and colours are estimated.
 
 ## Roof survey
 
-The Angers roof script reads 21 pairs of 1,200 m squares at 50 cm resolution from the IGN LiDAR HD [surface](https://www.data.gouv.fr/datasets/mns-lidar-hd) and [bare earth](https://www.data.gouv.fr/datasets/mnt-lidar-hd) grids. The EPSG:2154 survey starts at 429400, 6710900. OSM footprints and BD TOPO materials are retained. The slate colour on blocks without a recorded material is estimated.
+The roof script reads 21 pairs of 1,200 m squares from the same 50 cm grids starting at 429400, 6710900 (EPSG:2154). Keep OSM footprints and BD TOPO materials. Unrecorded slate colours are estimates.
 
-For simple unnamed outlines without specific OSM roof or height tags, the script tests both ridge directions. It fits two planes to the medians of eleven strips, relative to the median ground elevation. At least 103 of 121 samples must be usable. The median absolute vertical residual must be at most 0.32 m and the 85th percentile at most 0.65 m before rounding to the map’s half metres. Ambiguous fits and eaves more than 2.5 m from the original are discarded. Chimneys and dormers are omitted. These are survey-derived shapes, separate from the individual buildings above.
+On simple unnamed outlines without specific OSM roof or height tags, test both ridge directions. Fit two planes to eleven strip medians relative to median ground. Require at least 103 of 121 samples, absolute median error ≤32 cm and 85th percentile ≤65 cm before half-metre rounding. Reject ambiguous fits and eaves shifts over 2.5 m. Omit chimneys and dormers. These shapes are separate from the individual buildings above.
 
 ## Wider survey and vegetation
 
-The second pass uses the same IGN grids and [BD ORTHO](https://geoservices.ign.fr/bdortho) on 74 squares. It compares a flat surface, two gable directions, hips and single slopes. It requires a median error at most 32 cm and a difference at the gutter of at most 2.5 m. Colours are palette estimates from the lighter roof pixels after filtering foliage and glare. This changes 5,292 roofs in shape or height and another 21,339 in colour alone.
+The same grids and [BD ORTHO][ref-ortho] cover 74 squares. Compare flat, both gable directions, hips and single slopes. Retain median error ≤32 cm and gutter difference ≤2.5 m. Lighter pixels after removing foliage and glare suggest colours. 5,292 roofs change shape or height and another 21,339 only colour.
 
-The [covered sports hall](https://www.openstreetmap.org/way/682265981) was drawn as an open bowl. The 15 m contour separates the 12.5 m lower deck from the roof sloping from 18 to 15.5 m towards 122 degrees. Both roofs use median colours from the aerial photo. Walls are estimated.
+The [covered sports hall](https://www.openstreetmap.org/way/682265981), previously an open bowl, has a 12.5 m deck inside the 15 m contour and a roof sloping from 18 to 15.5 m towards 122 degrees. Both colours are photo medians. Walls are estimated.
 
-For trees, 75 squares cover the full tree list. The 85th percentile of surface minus ground in a 5 by 5 pixel patch estimates crown height. Green pixels help exclude roofs. Mapped trunks and recorded heights take precedence. There are 71,724 LiDAR heights, 279 from OSM and 5,562 other estimates. Where a park seed misses the canopy, use a nearby patch clear of buildings, tracks, water and streets. The park locations are estimates.
+On 75 tiles use p85 of 5 × 5 surface minus ground samples and green pixels. Keep mapped trunks and explicit heights. The survey counted 71,724 LiDAR heights, 279 from OSM and 5,562 other estimates. Move estimated park seeds missing canopy to nearby greenery clear of buildings, tracks, water and streets.
 
-Two mapped trunks ([7025223861](https://www.openstreetmap.org/node/7025223861) and [7025223862](https://www.openstreetmap.org/node/7025223862)) fall inside [shelter 126972793](https://www.openstreetmap.org/way/126972793). Neither has a recorded height. Both 5 by 5 pixel samples in BD ORTHO lack green pixels. The surface heights above ground at the 85th percentile are 4.43 and 4.77 m, consistent with the roof. The map keeps the shelter and omits these two trees.
+OSM trunks [7025223861](https://www.openstreetmap.org/node/7025223861) and [7025223862](https://www.openstreetmap.org/node/7025223862) inside [shelter 126972793](https://www.openstreetmap.org/way/126972793) lack heights and green pixels in both 5 by 5 BD ORTHO samples. Their 4.43 and 4.77 m estimates match the roof. Keep only the shelter.
 
 ## Ramparts and gardens
 
@@ -221,3 +219,42 @@ Six original models by Alexandrevbr, [drawing script](../../../site/scripts/art/
 - **Lions du jardin du Mail.** The [Musée d’Orsay inventory](https://anosgrandshommes.musee-orsay.fr/index.php/Detail/objects/3478) dates the four lions to 1892 and credits [Antoine Durenne](https://anosgrandshommes.musee-orsay.fr/index.php/Detail/entities/13246) as the founder. The [Angers municipal archives](https://archives.angers.fr/chroniques-historiques/les-chroniques-par-annees/pages-histoire-co-2018/le-jardin-du-mail/index.html) record Alexandre Hérault’s gift of the four lions for the fountain. Positions from OpenStreetMap nodes [2804599577](https://www.openstreetmap.org/node/2804599577), [2804599578](https://www.openstreetmap.org/node/2804599578), [8794317949](https://www.openstreetmap.org/node/8794317949) and [8794317950](https://www.openstreetmap.org/node/8794317950). An estimated common shape and opposing bearings based on the garden axes, with [Chabe01’s photograph](https://commons.wikimedia.org/wiki/File:Statue_Lion_Jardin_Mail_Angers_2.jpg) on Wikimedia Commons (CC BY-SA 4.0).
 
 See [LESSONS.md](LESSONS.md) for additional roof measurements, bridge sections, the Maison Bleue and Stade Raymond-Kopa.
+
+## Moorings on the Maine
+
+Checked 2026-12-29. Hull outlines from OSM ways [625135749](https://www.openstreetmap.org/way/625135749), [625135752](https://www.openstreetmap.org/way/625135752), [625135755](https://www.openstreetmap.org/way/625135755) and [625135757](https://www.openstreetmap.org/way/625135757), © OpenStreetMap contributors, ODbL 1.0. The roof tones and broad divisions follow [IGN BD ORTHO][ref-ortho]. The last two have clear [LiDAR HD surface][ref-mns] returns with median heights of 21.78 and 23.24 m NGF. The water in the model is at 18.60 m there. The first two have light roofs in the photograph and no clear cabin in the height grid. Their heights are estimates. All four are simple original silhouettes by Alexandrevbr, CC BY 4.0.
+
+## Roof profiles, open shelters and road levels
+
+2026-12-29. [OSM][ref-pdl] plans, roads, markings and tagged pavement sides. Others estimated. IGN [MNS][ref-mns] and [MNT][ref-mnt] at 50 cm. [BD TOPO][ref-topo] eaves and [BD ORTHO][ref-ortho] foliage, including 17 tree heights.
+
+[Eight greenhouses, shelters and crossings](LESSONS.md#second-survey-of-roofs-and-streets), [greenhouse rows and ordinary roofs](LESSONS.md#long-greenhouse-rows-and-ordinary-roof-profiles) including BD TOPO BATIMENT0000000313857790 (2025), [road grades and railway banks](LESSONS.md#ground-beneath-the-railway-and-streets) including [track 4924420](https://www.openstreetmap.org/way/4924420).
+
+IGN LiDAR HD, same licence. 2025-01-14 roofs w126921671 (0431-6715), r1720371 (0432-6713), w126945455 (0428-6714), w126945443 (0432-6715, court, BATIMENT0000000313199632). Ground w134825583 (0436-6713, 2024-02-15).
+
+[ref-mns]: https://www.data.gouv.fr/datasets/mns-lidar-hd
+[ref-mnt]: https://www.data.gouv.fr/datasets/mnt-lidar-hd
+[ref-ortho]: https://geoservices.ign.fr/bdortho
+[ref-topo]: https://geoservices.ign.fr/bdtopo
+[ref-pdl]: https://download.geofabrik.de/europe/france/pays-de-la-loire.html
+[ref-odbl]: https://www.openstreetmap.org/copyright
+
+## Street survey, 2026-12-29
+
+© OSM contributors, ODbL [extract][ref-pdl]. [12857535613](https://www.openstreetmap.org/node/12857535613) and [12110659095](https://www.openstreetmap.org/node/12110659095) locate doors. Estimated windows and joinery. Grass at [Raffoux](https://www.openstreetmap.org/relation/19138653), [Gasnier](https://www.openstreetmap.org/relation/13292881) and [Barangé](https://www.openstreetmap.org/relation/19352567), checked against [BD ORTHO][ref-ortho] and [LiDAR HD][ref-mns].
+
+Boulevard de Strasbourg curbs and trunks, IGN LiDAR HD, Licence Ouverte 2.0, 2025-01-14, [0432-6713](https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0432_6713_PTS_LAMB93_IGN69.copc.laz) and [0431-6713](https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0431_6713_PTS_LAMB93_IGN69.copc.laz). [Survey method](LESSONS.md#street-survey).
+
+[OSM][ref-pdl] asphalt paths, car parks and [gate](https://www.openstreetmap.org/way/667932051) by w667932052. Leaves and drive width estimated. Frémur as above. Gate slope from IGN LiDAR HD [0430-6715](https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0430_6715_PTS_LAMB93_IGN69.copc.laz), same date and licence.
+
+IGN LiDAR HD [0431-6714](https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0431_6714_PTS_LAMB93_IGN69.copc.laz), 2025-01-14, Licence Ouverte 2.0, for SW curtains, ditch, tower 13, east deck, west gun platform, towers 3–5 and 7 from the west, two inner parapets, 84 cm mitered return and lower gallery roof edge (OSM w700640615). Openings, joints, widths and coping estimated. Tower 7 walls follow 5 deck slopes. OSM wall walks [west](https://www.openstreetmap.org/way/1448473839) and [east](https://www.openstreetmap.org/way/1530524425). [Both](https://commons.wikimedia.org/wiki/File:Angers_-_ch%C3%A2teau,_enceinte_09.jpg) [views](https://commons.wikimedia.org/wiki/File:Angers_-_ch%C3%A2teau,_enceinte_10.jpg) by Fab5669 (CC0) informed the batter. OSM [main entrance](https://www.openstreetmap.org/node/13781136778) and [sidewalk entrance](https://www.openstreetmap.org/node/12747710248). 20 doors including w1219023292 and w1387373241. Apron from 0430-6715 intensity.
+
+115 OSM doors incl. w1387373247/1434136880/964630097/1421337758. Main w1281801148/977496789/1423335439. 318 OSM lawns/meadows, IGN ORTHO/LiDAR.
+
+743 OSM roofs, IGN MNS/MNT 50 cm, BD TOPO. OSM levels on 147 homes (w126948323 etc.).
+
+[OSM][ref-pdl] w584939282 width, n1340209481, n1340209491, n3442642025–28, refuges w1266608039–40. [IGN BD ORTHO][ref-ortho] 2025-05-15 at 20 cm and LiDAR HD 0431-6715 (2025-01-14) for island limits, five medians and Traquette stripes. Kerbs, paving and stop lines estimated.
+
+[OSM][ref-pdl] asphalt w1219023288–89, including west bend. Widths estimated from IGN [0428-6716](https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0428_6716_PTS_LAMB93_IGN69.copc.laz) ground intensity (2025-01-14) and [BD ORTHO][ref-ortho] (2025-05-16).
+
+2026-12-29. 14 OSM tree heights from IGN. 0428-6716, high vegetation p95 within 1.6 m of [this tree](https://www.openstreetmap.org/node/12842985023) and four inferred stems west of the court. Crown outlines estimated.

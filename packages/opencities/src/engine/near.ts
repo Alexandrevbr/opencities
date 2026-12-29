@@ -13,7 +13,7 @@ export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
 type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost, first: boolean, overlap: boolean) => void };
-type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: Patch };
+type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; caster: THREE.Scene; sun: THREE.Vector3; grass?: Patch };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
 const NEAR = 560, GONE = 1000;
@@ -64,6 +64,7 @@ export function readNear(file: ArrayBuffer) {
 /** Swaps a landmark's plain shape for its detailed one while the view is close, one download at a time. `spots` may grow as more of the map arrives. */
 export function nearby(spots: Spot[], folder: string, host: Host, wake: () => void, teach?: (object: THREE.Object3D) => void) {
   const shown = new Map<number, Shown>(), failed = new Set<number>(), eye = new THREE.Vector3(), device = host.small ? "small" : "large", costs = new Map<number, Cost>(), view = new THREE.Frustum();
+  const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const lawns: Patch[] = [];
   const resting: ((left: Cost) => void)[] = [];
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
@@ -253,11 +254,25 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const release = () => { for (const o of new Set([g, material, sheet, blank, shadow])) o.dispose(); bitmap?.close(); };
       try {
         teach?.(mesh);
-        await prepare(renderer, mesh, camera, host.scene, cancelled);
+        // The landmark's depth pass uses a different program and render target.
+        // Prepare both before replacing the plain model, then reuse the caster
+        // when the sun moves. Never leave the target bound across an await.
+        const caster = new THREE.Scene(), silhouette = new THREE.Mesh(g, plain);
+        silhouette.position.copy(mesh.position);
+        silhouette.scale.copy(mesh.scale);
+        silhouette.frustumCulled = false;
+        caster.add(silhouette);
+        const before = renderer.getRenderTarget();
+        let depth: Promise<void>;
+        try {
+          renderer.setRenderTarget(shadow);
+          depth = prepare(renderer, caster, camera, null, cancelled);
+        } finally { renderer.setRenderTarget(before); }
+        await Promise.all([depth, prepare(renderer, mesh, camera, host.scene, cancelled)]);
         if (cancelled() || !fits()) return;
         host.scene.add(mesh);
         let blades: ReturnType<typeof lawn>;
-        const own: Own = { mesh, shadow, sun: new THREE.Vector3() };
+        const own: Own = { mesh, shadow, caster, sun: new THREE.Vector3() };
         let admitted = false;
         const clear = () => { blades?.dispose(); blades = undefined; admitted = false; };
         if (!grass.isEmpty()) {
@@ -334,19 +349,16 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   /** A sharp shadow of the landmark on itself. It is drawn again only when the sun moves. */
   const cast = (renderer: THREE.WebGLRenderer, spot: Spot, s: Own, sun: THREE.Vector3) => {
-    const ball = spot.box.getBoundingSphere(new THREE.Sphere()), r = ball.radius * 1.03, camera = new THREE.OrthographicCamera(-r, r, r, -r, 1, r * 2 + 2), only = new THREE.Scene(), plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const ball = spot.box.getBoundingSphere(new THREE.Sphere()), r = ball.radius * 1.03, camera = new THREE.OrthographicCamera(-r, r, r, -r, 1, r * 2 + 2);
     camera.position.copy(ball.center).addScaledVector(sun, r + 1);
     camera.lookAt(ball.center);
     camera.updateMatrixWorld();
-    const m = new THREE.Mesh(s.mesh.geometry, plain);
-    m.position.copy(s.mesh.position); m.scale.copy(s.mesh.scale); m.frustumCulled = false;
-    only.add(m);
     const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(s.shadow);
-    renderer.clear();
-    aside(renderer, () => renderer.render(only, camera));
-    renderer.setRenderTarget(before);
-    plain.dispose();
+    try {
+      renderer.setRenderTarget(s.shadow);
+      renderer.clear();
+      aside(renderer, () => renderer.render(s.caster, camera));
+    } finally { renderer.setRenderTarget(before); }
     s.mesh.material.uniforms.uOwnView.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     s.mesh.material.uniforms.uOwnCell.value = (2 * r) / s.shadow.width;
     s.sun.copy(sun);
@@ -401,6 +413,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       resting.length = 0;
       lawns.length = 0;
     },
-    dispose() { gone = true; park(); for (const s of [...shown.values()]) drop(s); },
+    dispose() { gone = true; park(); for (const s of [...shown.values()]) drop(s); plain.dispose(); },
   };
 }

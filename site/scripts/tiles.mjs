@@ -19,7 +19,8 @@ const FLAT = ["land", "green", "water", "islands", "piers", "sand"];
 /** What the simple tiles still show: buildings this tall or this wide, in meters, and roads this wide. */
 const KEEP = { 13: { tall: 14, wide: 1500, road: 9, green: 3000 }, 11: { tall: 60, wide: 1e9, road: 1e9, green: 60_000 } };
 /** These belong to a place and can't be cut yet, so a place with one is refused instead of losing it quietly. */
-const LATER = ["tapers", "beams", "falls", "beyond", "airfield"];
+const LATER = ["tapers", "beams", "falls", "beyond", "airfield", "throughRoads"];
+const STREET_LATER = ["doors", "yardGates", "asphalt", "aprons", "zebras"];
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const short = (...all) => { const h = createHash("sha256"); for (const a of all) h.update(a); return h.digest("hex").slice(0, 12); };
 const turn = (d) => ((d + 180) % 360 + 360) % 360 - 180;
@@ -190,6 +191,12 @@ export async function makeTiles(ids, from, to, say = () => {}) {
   const heads = ids.map((id) => {
     const folder = join(from, id), place = json(join(folder, "place.json"));
     if (!place.squares) throw new Error(`${id} isn't prepared yet. Run npm run prepare-data -w site first`);
+    // Street detail is separate from the square stamp. Check even when the previous tiles can be reused.
+    const streetFile = join(folder, "street.json");
+    if (existsSync(streetFile)) {
+      const street = json(streetFile);
+      for (const k of STREET_LATER) if (street[k]?.length) throw new Error(`${id} has ${k}, which the shared map can't show yet`);
+    }
     const stamp = short(JSON.stringify(place), ...["near.webp", "mid.webp", "far.webp", "trees.bin"].map((f) => join(folder, f)).filter(existsSync).map((f) => readFileSync(f)));
     return { ...headOf(id, place), folder, place, stamp };
   });

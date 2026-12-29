@@ -1,0 +1,24 @@
+{
+  "id": "w625135749",
+  "name": "Péniche",
+  "by": "Alexandrevbr",
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/625135749",
+    "https://geoservices.ign.fr/bdortho",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://www.data.gouv.fr/datasets/mnt-lidar-hd"
+  ],
+  "notes": "The hull follows the mapped outline. Deck setbacks, window bands and side colours are estimates. The roof tones follow the aerial survey. BD ORTHO shows two light surfaces with a darker gap in the middle. IGN LiDAR HD shows no distinct cabin in this footprint. Its height is estimated from other moored vessels here.",
+  "sections": [
+    {"outline":[[47.47307027,-0.55936782],[47.47310171,-0.55931467],[47.47312866,-0.55930802],[47.47314213,-0.55931467],[47.47314662,-0.55935453],[47.47301188,-0.55959374],[47.47291306,-0.55975986],[47.47289959,-0.55977315],[47.47287264,-0.55975986],[47.47286365,-0.55973328],[47.47286365,-0.55971999],[47.47287264,-0.55970006]],"top":1.08,"wall":"#394b55","windows":"none","roofColor":"#aa9475"},
+    {"outline":[[47.47290611,-0.55975887],[47.47287168,-0.55971404],[47.47296535,-0.55955657],[47.47299978,-0.5596014]],"base":1.08,"top":2.14,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.47290551,-0.55975808],[47.47287228,-0.55971482],[47.47296595,-0.55955736],[47.47299918,-0.55960062]],"base":2.14,"top":3.26,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.4729066,-0.55976061],[47.47287045,-0.55971355],[47.47296487,-0.55955483],[47.47300101,-0.55960189]],"base":3.26,"top":3.55,"wall":"#efe9db","windows":"none","roofColor":"#dedfdc"},
+    {"outline":[[47.47300112,-0.55959916],[47.47296669,-0.55955433],[47.47301205,-0.55947807],[47.47304648,-0.55952289]],"base":1.08,"top":1.58,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.47300051,-0.55959837],[47.47296729,-0.55955511],[47.47301265,-0.55947885],[47.47304588,-0.55952211]],"base":1.58,"top":1.96,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.4730016,-0.5596009],[47.47296545,-0.55955384],[47.47301157,-0.55947632],[47.47304771,-0.55952338]],"base":1.96,"top":2.25,"wall":"#efe9db","windows":"none","roofColor":"#dedfdc"},
+    {"outline":[[47.47310946,-0.55931432],[47.47314389,-0.55935914],[47.47304782,-0.55952065],[47.47301339,-0.55947582]],"base":1.08,"top":2.14,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.47311006,-0.5593151],[47.47314329,-0.55935836],[47.47304722,-0.55951986],[47.47301399,-0.55947661]],"base":2.14,"top":3.26,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.47310876,-0.55931293],[47.47310917,-0.55931283],[47.47314433,-0.5593586],[47.47311934,-0.55940297],[47.4730483,-0.55952239],[47.47301215,-0.55947533]],"base":3.26,"top":3.55,"wall":"#efe9db","windows":"none","roofColor":"#dedfdc"}
+  ]
+}

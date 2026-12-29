@@ -83,7 +83,7 @@ function housesOf(m, center, foot) {
 /** A contributed model as the viewer draws it: counted from the map's center and standing on its ground. `ground` takes a point in half meters and gives meters. */
 export function placeModel(m, center, ground) {
   const gates = m.gates?.map(({ width, height, ends }) => [width * 10, height * 10, ...ends.flatMap((at) => spotOf({ at }, center))].map(Math.round));
-  return { ...standing(m, center, ground), ...(gates && { gates }) };
+  return { ...standing(m, center, ground), ...(m.parapets && { parapets: m.parapets }), ...(gates && { gates }) };
 }
 function standing(m, center, ground) {
   const [east, north] = spotOf(m, center), spot = [east / 5, north / 5];

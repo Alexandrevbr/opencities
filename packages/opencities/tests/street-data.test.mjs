@@ -31,3 +31,28 @@ test("shops keep what the map says and drop what is gone", () => {
   assert.deepEqual(shops.map((s) => [s.id, s.kind, s.website]), [["n1", "cafe", "https://example.com/"], ["n5", "books", undefined]]);
 });
 
+
+test("mapped doors use finite scene meters and distinct positions on permitted buildings", () => {
+  const check = (doors) => checkStreet({ source: "OpenStreetMap", read: "2026-12-29", timeZone: "Europe/Paris", shops: [], doors },
+    { center: [49, 1], reach: 1000, private: ["w42"] });
+  const door = ["w12", -11.2, 1.625];
+  assert.deepEqual(check([door, ["w12", -5, 1.625]]), []);
+  assert.deepEqual(check(undefined), []);
+  for (const row of [null, {}, "w12", ["w42", 1, 2], ["wrong", 1, 2], ["w12", Infinity, 4], ["w12", 2000, 4], [...door, 1]]) {
+    assert.match(check([row])[0], /doors/);
+  }
+  assert.match(check([door, door])[0], /doors/);
+  assert.match(check(null)[0], /doors/);
+});
+
+test("entrance surrounds cover the door once and stay below signs", () => {
+  const door = ["w12", 8, 2], surround = [...door, -1.4, 0.81, 2.91];
+  const check = (doors) => checkStreet({ source: "OpenStreetMap", read: "2026-12-29", timeZone: "Europe/Paris", shops: [], doors }, { center: [49, 1], reach: 1000 });
+  assert.deepEqual(check([surround]), []);
+  assert.deepEqual(check([[...door, -0.81, 1.48, 2.5]]), []);
+  assert.match(check([[...door, -0.81, 1.48, 2.49]])[0], /doors/);
+  assert.match(check([door, surround])[0], /doors/);
+  for (const dims of [[0.81, -0.81, 2.68], [-1.6, 0.9, 2.8], [-0.81, 0.81, 1], [-0.85, 0.85, 3.2]]) {
+    assert.match(check([[...door, ...dims]])[0], /doors/);
+  }
+});

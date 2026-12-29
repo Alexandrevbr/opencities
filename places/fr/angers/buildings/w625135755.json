@@ -1,0 +1,21 @@
+{
+  "id": "w625135755",
+  "name": "Péniche",
+  "by": "Alexandrevbr",
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/625135755",
+    "https://geoservices.ign.fr/bdortho",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://www.data.gouv.fr/datasets/mnt-lidar-hd"
+  ],
+  "notes": "The hull follows the mapped outline. Deck setbacks, window bands and side colours are estimates. The roof tones follow the aerial survey. The IGN median surface is 21.78 m NGF over a rendered water level of 18.60 m. The small lighter area is visible in BD ORTHO.",
+  "sections": [
+    {"outline":[[47.47226179,-0.56060374],[47.47227526,-0.56057052],[47.4723606,-0.56043098],[47.47241899,-0.56035124],[47.47245941,-0.56041105],[47.47242348,-0.56048414],[47.47232916,-0.56063032],[47.4723067,-0.5606569]],"top":1.08,"wall":"#394b55","windows":"none","roofColor":"#aa9475"},
+    {"outline":[[47.4724119,-0.5603697],[47.47245044,-0.56042413],[47.47241039,-0.5604862],[47.47237185,-0.56043177]],"base":1.08,"top":2.12,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.47241261,-0.5603707],[47.47244973,-0.56042312],[47.47240968,-0.56048519],[47.47237256,-0.56043277]],"base":2.12,"top":3.2,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.47241111,-0.56036792],[47.47245168,-0.56042522],[47.47241119,-0.56048798],[47.47237061,-0.56043068]],"base":3.2,"top":3.49,"wall":"#efe9db","windows":"none","roofColor":"#dedfdc"},
+    {"outline":[[47.47237089,-0.56043326],[47.47240943,-0.56048769],[47.47231011,-0.56064162],[47.47227157,-0.56058719]],"base":1.08,"top":1.98,"wall":"#efe9db","windows":"none","roofColor":"#efe9db"},
+    {"outline":[[47.4723716,-0.56043426],[47.47240872,-0.56048668],[47.4723094,-0.56064061],[47.47227228,-0.56058819]],"base":1.98,"top":2.88,"wall":"#485e6b","windows":"none","roofColor":"#485e6b"},
+    {"outline":[[47.4723701,-0.56043147],[47.47241067,-0.56048877],[47.4723109,-0.5606434],[47.47227033,-0.5605861]],"base":2.88,"top":3.17,"wall":"#efe9db","windows":"none","roofColor":"#656d75"}
+  ]
+}

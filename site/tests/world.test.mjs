@@ -132,10 +132,22 @@ test("places south of the equator, across the date line and in the far north are
 test("a place with something the tiles can't hold yet is refused", async () => {
   await place("falls", [5, 5], { extra: { falls: [{}] } });
   await assert.rejects(make(["falls"], "falls"), /falls has falls/);
+  await place("through", [5, 5], { extra: { throughRoads: [0], roads: [[8, -200, 0, 200, 0]] } });
+  await assert.rejects(make(["through"], "through"), /through has throughRoads/);
   await place("model", [5, 5]);
   const file = join(work, "places/model/squares/a/s.json");
   writeFileSync(file, JSON.stringify({ ...json(file), m: [[0, { id: "w123" }]] }));
   await assert.rejects(make(["model"], "model"), /model has 3D landmarks/);
+});
+
+test("adding street detail cannot quietly reuse a shared map without it", async () => {
+  const id = await place("yards", [5, 5]), file = join(work, "places", id, "street.json");
+  writeFileSync(file, JSON.stringify({ shops: [], doors: [], yardGates: [], asphalt: [], aprons: [], zebras: [] }));
+  await make([id], id);
+  for (const key of ["doors", "yardGates", "asphalt", "aprons", "zebras"]) {
+    writeFileSync(file, JSON.stringify({ shops: [], [key]: [[1]] }));
+    await assert.rejects(make([id], id), new RegExp(`yards has ${key}`));
+  }
 });
 
 test("a construction site travels once as a tile-local outline, not a future tower", async () => {

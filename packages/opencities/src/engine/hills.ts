@@ -68,16 +68,22 @@ function finerFor(hills: Hills) {
 /** Where a building stands on a slope: the lowest ground under it, and how far its middle is above that. */
 export function footing(ground: Ground, ring: THREE.Vector2[]) {
   if (ground === FLAT) return { foot: 0, rise: 0 };
-  const under = ring.map((p) => ground(p.x, -p.y)), foot = Math.min(...under);
-  return { foot, rise: under.reduce((a, b) => a + b, 0) / under.length - foot };
+  let foot = Infinity, sum = 0;
+  for (const p of ring) {
+    const h = ground(p.x, -p.y);
+    foot = Math.min(foot, h);
+    sum += h;
+  }
+  return { foot, rise: sum / ring.length - foot };
 }
 
 /** Flat layers in the order they are painted. One that is `over` keeps to the land. */
 export type Paint = { geometry: THREE.BufferGeometry; color: string; over?: boolean }[];
 /** Whether any of it is a beach. Only such a map asks the ground to look for sand, so every other one is drawn as before. */
 export const hasSand = (paint: Paint) => paint.some((p) => p.color === LIGHT.sand);
+type PaintResources = Set<THREE.MeshBasicMaterial | THREE.BufferGeometry>;
 /** Paints flat layers into one picture of a box: west, north, east and south in the scene. Where nothing is painted, it stays clear. */
-export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, north, east, south]: [number, number, number, number], size: number) {
+export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, north, east, south]: [number, number, number, number], size: number, keep?: PaintResources) {
   const only = new THREE.Scene(), x = (west + east) / 2, z = (north + south) / 2;
   const target = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   target.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -87,16 +93,20 @@ export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, no
   eye.lookAt(x, 0, z);
   // With a beach, a layer that is `over` leaves no color past the shore, so the ground can take the empty sea back out of a mixed pixel.
   const sandy = hasSand(paint);
-  const used = paint.map(({ geometry, color, over }, i) => {
+  const used: PaintResources = keep ?? new Set();
+  paint.forEach(({ geometry, color, over }, i) => {
     // Streets and parks keep to the land, so one that crosses water doesn't paint a causeway.
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...(over && { transparent: true, blending: THREE.CustomBlending, blendSrc: sandy ? THREE.DstAlphaFactor : THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }) });
     const o = new THREE.Mesh(geometry, m);
     o.renderOrder = i;
     // Three draws see-through things last, so everything counts as see-through to keep the order.
     m.transparent = true;
+    // Each flat layer is one unlit color. Both windings can be painted together.
+    m.forceSinglePass = true;
+    used.add(m);
+    used.add(geometry);
     o.frustumCulled = false;
     only.add(o);
-    return m;
   });
   const before = renderer.getRenderTarget(), color = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
   renderer.setRenderTarget(target);
@@ -108,25 +118,41 @@ export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, no
   try {
     renderer.sortObjects = false;
     aside(renderer, () => renderer.render(only, eye));
+    return target;
+  } catch (error) {
+    target.dispose();
+    throw error;
   } finally {
     renderer.sortObjects = sorting;
+    renderer.setRenderTarget(before);
+    renderer.setClearColor(color, alpha);
+    if (!keep) for (const resource of used) resource.dispose();
   }
-  renderer.setRenderTarget(before);
-  renderer.setClearColor(color, alpha);
-  used.forEach((m) => m.dispose());
-  paint.forEach((p) => p.geometry.dispose());
-  return target;
+}
+
+/** Give the page a turn during a large full-resolution build. Streamed patches stay synchronous. */
+export async function terrainInSteps(hills: Hills, stream: boolean, rest: () => Promise<void>) {
+  const { across, fine } = hills;
+  if (stream && across > PATCH_CELLS + 1) return;
+  const grid = terrainGrid(hills, heightsOf(hills), fine && finerFor(hills));
+  const steps = grid.exactSteps({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 });
+  let start = performance.now();
+  for (;;) {
+    const part = steps.next();
+    if (part.done) return part.value;
+    if (performance.now() - start > 20) { await rest(); start = performance.now(); }
+  }
 }
 
 /** The hills, wearing the map's own colors until the photos arrive. `paint` holds the flat layers in the order they are painted. */
-export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false) {
+export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, prepared?: THREE.BufferGeometry) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
   const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
   const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1 }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, uPaint: map, uPaintClose: middle, uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(rock && { uRock: { value: new THREE.Color(rock) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
-  const mesh = patches?.mesh ?? new THREE.Mesh(grid.exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }), material);
+  const mesh = patches?.mesh ?? new THREE.Mesh(prepared ?? grid.exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }), material);
   if (!patches) {
     mesh.renderOrder = 5;
     mesh.frustumCulled = false;
@@ -145,13 +171,20 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
     draw(renderer: THREE.WebGLRenderer, small: boolean) {
       if (closed) return;
       const size = Math.min(small ? 2048 : 4096, renderer.capabilities.maxTextureSize);
-      target?.dispose();
-      target = paintFlat(renderer, paint, [-half, -half, half, half], size);
-      map.value = target.texture;
-      if (!close) return;
-      sharper?.dispose();
-      sharper = paintFlat(renderer, close.paint, [-close.half, -close.half, close.half, close.half], size / 2);
-      middle.value = sharper.texture;
+      // The sharper map adds sidewalks to the same layers. Keep the buffers
+      // and the unlit program alive until both pictures have been painted.
+      const used: PaintResources = new Set();
+      try {
+        target?.dispose();
+        target = paintFlat(renderer, paint, [-half, -half, half, half], size, used);
+        map.value = target.texture;
+        if (!close) return;
+        sharper?.dispose();
+        sharper = paintFlat(renderer, close.paint, [-close.half, -close.half, close.half, close.half], size / 2, used);
+        middle.value = sharper.texture;
+      } finally {
+        for (const resource of used) resource.dispose();
+      }
     },
     dispose() {
       if (closed) return;

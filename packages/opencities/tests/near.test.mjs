@@ -67,6 +67,22 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
   grass.dispose();
 });
 
+// Depth preparation compiles a separate scene. The visible meshes still have
+// to be taught about neighboring maps before their own compile.
+function detailRenderer(compile = () => {}) {
+  let target = null;
+  return {
+    info: { programs: [] },
+    getRenderTarget: () => target,
+    setRenderTarget(to) { target = to; },
+    async compileAsync(object) {
+      if (target) { assert.ok(object.isScene); return; }
+      assert.ok(object.isMesh);
+      await compile(object);
+    },
+  };
+}
+
 test("a phone lawn survives jumps, cancels on drop and yields to neighboring detail", async (t) => {
   const data = readFileSync(new URL("../../../places/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
   t.mock.method(globalThis, "fetch", async () => new Response(data));
@@ -74,10 +90,10 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
   const box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(10, 10, 10));
   const spots = [{ index: 0, name: "garden", at, box }];
   const pending = Promise.withResolvers(), patches = [], taught = new Set(), untaught = [];
-  const renderer = { info: {}, async compileAsync(mesh) {
+  const renderer = detailRenderer(async (mesh) => {
     if (!taught.has(mesh)) untaught.push(mesh);
     if (mesh.material.defines.BLADES) { patches.push(mesh); await pending.promise; }
-  } };
+  });
   let loaded = Promise.withResolvers();
   const remove = t.mock.fn();
   const close = nearby(spots, "/near", {
@@ -126,7 +142,7 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
 
 test("Warsaw keeps blades beside loaded landmarks with little room to spare", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
-  const renderer = { info: {}, async compileAsync() {} };
+  const renderer = detailRenderer();
   for (const [name, feet, spare] of [
     ["saxon-garden", new THREE.Vector3(0, 0.13, 11.8), 662],
     ["lazienki-chopin", new THREE.Vector3(-79, 11.5, 23), 106622],
@@ -176,7 +192,7 @@ test("overlapping Saxon lawns share a patch through jumps and small steps in eit
   ];
   for (const spare of [662, 106622, 6000]) for (const spots of [[...models], [...models].reverse()]) {
     const small = spare === 6000, scene = new THREE.Scene(), compiled = [];
-    const renderer = { info: {}, async compileAsync(mesh) { if (mesh.material.defines.BLADES) compiled.push(mesh); } };
+    const renderer = detailRenderer((mesh) => { if (mesh.material.defines.BLADES) compiled.push(mesh); });
     let ready;
     const close = nearby(spots, "/near", {
       scene, small, skin: { defines: {}, uniforms: { uSun: { value: new THREE.Vector3() }, uSnow: { value: 0 } } },
@@ -232,7 +248,7 @@ test("one phone patch follows the walker across Mesa's two lawns in either loadi
   const names = ["grounds", "north-gardens"];
   t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/us/mesa/near/mesa-arizona-temple-${url.split("/").at(-1)}`, import.meta.url))));
   const at = new THREE.Vector3(), camera = new THREE.PerspectiveCamera();
-  const renderer = { info: {}, async compileAsync() {} };
+  const renderer = detailRenderer();
   for (const order of [names, [...names].reverse()]) {
     const scene = new THREE.Scene(), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(500, 10, 500));
     const spots = order.map((name, index) => ({ name, index, at, box }));
@@ -277,7 +293,7 @@ function phone(t, boxes) {
     const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, depth));
     return { index, at, box, sections: { triangles: 80_000, get: async () => { requests.push(index); return []; } } };
   });
-  const renderer = { compileAsync: async () => {}, info: { programs: [] } };
+  const renderer = detailRenderer();
   let wake;
   const loader = nearby(spots, "", {
     small: true, scene: new THREE.Scene(), skin: { defines: {}, uniforms: { uSun: { value: new THREE.Vector3() } } },
@@ -626,4 +642,52 @@ test("a file that is cut short is refused", () => {
 });
 test("each detailed landmark needs a full file and a small one, and nothing else", () => {
   assert.match(checkNear(["a"], ["a.bin", "b.bin"], () => file("tower-bridge.bin")).join(), /b\.bin belongs to no model.*a-small\.bin is missing/);
+});
+
+test("the shadow pass is prepared offscreen and reused as sunlight changes", async (t) => {
+  const { nearby } = await import("../src/engine/near.ts");
+  const head = Buffer.from(JSON.stringify({ corners: 3, faces: 1, low: [0, 0, 0], step: 1, palette: "ff0000", drawn: 0, picture: 0 }));
+  const bin = Buffer.alloc(4 + head.length + 9 + 45);
+  bin.writeUInt32LE(head.length);
+  head.copy(bin, 4);
+  t.mock.method(globalThis, "fetch", async () => new Response(gzipSync(bin)));
+  const sun = new THREE.Vector3(1, 0, 0), camera = new THREE.PerspectiveCamera(), scene = new THREE.Scene();
+  const host = { scene, small: true, skin: { defines: {}, uniforms: { uSun: { value: sun } } }, swap() {} };
+  const spot = { at: new THREE.Vector3(), box: new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1)), index: 0, name: "test" };
+  const waiting = Promise.withResolvers(), awake = Promise.withResolvers(), pending = Promise.withResolvers();
+  const near = nearby([spot], "local", host, awake.resolve);
+  const original = {}, draws = [];
+  let target = original, shadow, caster, disposed = 0;
+  const renderer = {
+    info: { programs: [] }, xr: { enabled: true },
+    getRenderTarget: () => target, setRenderTarget(to) { target = to; },
+    async compileAsync(object) {
+      if (target === original) return;
+      shadow = target;
+      caster = object;
+      caster.children[0].material.addEventListener("dispose", () => disposed++);
+      waiting.resolve();
+      await pending.promise;
+    },
+    clear() {},
+    render(object) { draws.push([object === caster, target === shadow, this.xr.enabled]); },
+  };
+  near.step(renderer, camera);
+  await waiting.promise;
+  assert.equal(target, original);
+  assert.equal(scene.children.length, 0);
+  pending.resolve();
+  await awake.promise;
+  assert.equal(scene.children.length, 1);
+  near.step(renderer, camera);
+  near.step(renderer, camera);
+  sun.set(0, 1, 0);
+  near.step(renderer, camera);
+  assert.deepEqual(draws, [[true, true, false], [true, true, false]]);
+  assert.equal(renderer.xr.enabled, true);
+  assert.equal(target, original);
+  assert.equal(disposed, 0);
+  near.dispose();
+  assert.equal(disposed, 1);
+  assert.equal(scene.children.length, 0);
 });

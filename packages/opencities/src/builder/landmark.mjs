@@ -49,6 +49,7 @@ export async function addLandmark(folder, file, o, say = () => {}) {
   const simple = o.plain ? moved(moved((await readGlb(readFileSync(o.plain))).soup, { scale: o.scale, turn: o.turn }), { by }) : s, light = o.far ? { ...simple, color: simple.color.map(o.far) } : simple;
   const houses = o.houses && [o.building, ...(o.replaces ?? [])].flatMap((building) => (outlines.get(building) ?? []).map((ring) => ({ building, outline: ring.map((q) => { const { lat, lon } = p.from(q); return [lat, lon].map((n) => Math.round(n * 1e6) / 1e6); }) })));
   const { corners, faces } = await lightShape(light), model = { id, name: o.name, building: o.building, by: o.by, at: at.map((n) => Math.round(n * 1e6) / 1e6), source: o.source, license: o.license, near: true, ...(o.partly && { partly: true }), ...(o.hollow && { hollow: true }), ...(o.land && { land: true }), replaces: o.replaces ?? [], ...(houses && { houses }), ...(o.open && { open: true }), ...(o.road && { road: o.road }), ...(o.gates && { gates: o.gates }), notes: o.notes ?? "Shape from the author's own 3D model, simplified for this map.", corners, faces };
+  if (o.parapets) model.parapets = o.parapets;
   if (o.terrainFit) model.terrainFit = true;
   const bad = checkModel(model, `${id}.json`, { center: place.center, reach: scene.reach, outlines, low: lowestOf(scene.hills) });
   if (bad.length) throw new Error(bad.join("\n"));

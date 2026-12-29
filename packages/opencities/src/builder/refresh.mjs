@@ -47,6 +47,8 @@ export async function refreshRoads(folder, say = () => {}, read) {
   if (paths) platforms(decks, deckPaths, models);
   // Some places leave the color of a bridge with cables to the viewer, which knows it. An empty color here would paint over that.
   const plain = !scene.deckColors && thin.length > 0;
+  // Surveyed stretches refer to the old road indices.
+  delete scene.throughRoads;
   Object.assign(scene, { roads, decks: [...decks, ...thin.map(([d]) => d)], deckColors: plain ? undefined : [...decks.map(() => ""), ...thin.map(([, c]) => c)], banks, posts, deckPaths, oneWay });
   writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
   if (paths && place.counts && place.counts.bridges !== decks.length) {

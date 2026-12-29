@@ -3,13 +3,13 @@ import type { SceneData } from "./build.ts";
 import type { Scenery } from "./scenery.ts";
 import type { Model } from "./models.ts";
 import type { TilePalette } from "./house-roofs.ts";
-import type { Part } from "./parts.ts";
+import type { DoorSpots, Part, Sills } from "./parts.ts";
 import { pitched } from "./parts.ts";
 import { tileOf } from "./grid.ts";
 import { type Heavy, lighten } from "./heavy.ts";
 
 /** What one square of the map holds. A building's number decides its colors and windows, so it stays the same whichever square it is in. */
-export type Rows = { b: [number: number, id: string | 0, height: number, ...ring: number[]][]; p: Part[]; /** Buildings that were given a pitched roof. */ t: Part[]; /** Light landmarks, each with its place in the whole list. */ m?: [number: number, model: Model][]; /** Contributed buildings that are here in their simple version. All of their detail is in a file of its own. */ x?: Heavy[]; /** Its smallest pieces are in a file of their own, `<key>-small`, which loads after the first view. */ s?: true; /** How much is known about each building, where that is more than nothing. */ k?: Record<string, number> };
+export type Rows = { b: [number: number, id: string | 0, height: number, ...ring: number[]][]; p: Part[]; /** Buildings that were given a pitched roof. */ t: Part[]; /** Light landmarks, each with its place in the whole list. */ m?: [number: number, model: Model][]; /** Contributed buildings that are here in their simple version. All of their detail is in a file of its own. */ x?: Heavy[]; /** Its smallest pieces are in a file of their own, `<key>-small`, which loads after the first view. */ s?: true; /** How much is known about each building, where that is more than nothing. */ k?: Record<string, number>; doors?: DoorSpots; sills?: Sills };
 /** Where a square is: its name, which is its tile on the web map grid as `zoom_x_y`, then west, south, east and north in half meters, then how high it reaches in meters. `d` and `o` list its raised roads and their posts. */
 export type Spot = { key: string; box: [number, number, number, number]; high: number; d?: number[]; o?: number[]; integrity?: string; bytes?: number; /** `<key>-packed.json` holds the same square in a smaller file. See pack.ts. */ packed?: true };
 export type Squares = { /** Changes whenever the map does, so an old and a new file are never mixed. */ made: string; spots: Spot[]; /** `base-packed.json` holds the same map in a smaller file. See pack.ts. */ packed?: boolean; stream?: boolean; scenery?: Scenery; baseIntegrity?: string; sceneIntegrity?: string };
@@ -82,14 +82,19 @@ export function cut(data: SceneData, center: [lat: number, lon: number], tiles?:
       spot.box = [Math.min(spot.box[0], t.box[0]), Math.min(spot.box[1], t.box[1]), Math.max(spot.box[2], t.box[2]), Math.max(spot.box[3], t.box[3])];
       spot.high = Math.ceil(Math.max(spot.high, t.high));
     }
-    for (const id of [...own.b.map((r) => r[1]), ...own.p.map((r) => r[9]), ...own.t.map((r) => r[9]), ...(own.m ?? []).flatMap(([, m]): (string | 0)[] => m.houses?.map(([id]) => id) ?? [m.id ?? 0])]) { const k = known(id); if (k) (own.k ??= {})[id] = k; }
+    for (const id of [...own.b.map((r) => r[1]), ...own.p.map((r) => r[9]), ...own.t.map((r) => r[9]), ...(own.m ?? []).flatMap(([, m]): (string | 0)[] => m.houses?.map(([id]) => id) ?? [m.id ?? 0])]) {
+      const k = known(id);
+      if (k) (own.k ??= {})[id] = k;
+      if (data.doors && id && Object.hasOwn(data.doors, id)) (own.doors ??= {})[id] = data.doors[id];
+      if (data.sills && id && Object.hasOwn(data.sills, id)) (own.sills ??= {})[id] = data.sills[id];
+    }
     spots.push(spot);
     rows.set(spot.key, own);
   };
   const widest = new Map<string, Thing[]>(), down = 2 ** (finest - WIDEST);
   for (const t of things) { const k = `${Math.floor(t.x / down)},${Math.floor(t.y / down)}`, l = widest.get(k); if (l) l.push(t); else widest.set(k, [t]); }
   for (const [k, list] of widest) { const [x, y] = k.split(",").map(Number); divide(list, WIDEST, x, y); }
-  const { gone: _, ...rest } = data;
+  const { gone: _, doors: _doors, sills: _sills, ...rest } = data;
   return { base: { ...rest, buildings: [], parts: [], models: [] }, spots, rows, details: new Map([...light.details.values()].map((d) => [d.id, d.parts])) };
 }
 

@@ -3,12 +3,13 @@ import type { SceneData } from "./build.ts";
 import { pairs } from "./facades.ts";
 import { fenceOf, FENCE_HEIGHT } from "./fence.mjs";
 import { CONTRIBUTED, type Landmark } from "./data.ts";
-import { ROOF, type Part } from "./parts.ts";
+import { partFootings, ROOF, type Part } from "./parts.ts";
 import type { Rows } from "./squares.ts";
 import { footing, type Ground } from "./hills.ts";
 
+export type Parapet = { x: number; y: number; z: number; dx: number; dy: number; dz: number; height: number; half: number; limit: number };
 /** An upright solid standing in for a building, for finding what someone tapped. */
-export type Solid = { contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
+export type Solid = { parapets?: Parapet[]; contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
 type RoofGroup = { foot: number; sum: number; count: number; height: number };
 /** A straight way through a building, in meters: from a to b, half its width, and the height of its ceiling. */
 export type Gate = { ax: number; az: number; bx: number; bz: number; half: number; top: number };
@@ -58,13 +59,14 @@ export function solidsOf(data: SceneData, ground: Ground, all = false, street?: 
     const row = street?.flat[i];
     if (solid && row && row[0] < (data.joinedFrom ?? Infinity) && street.ordinary(id)) solid.flat = row;
   }
-  // partGeometry uses the lowest corner and the mean across the whole group, not each collision solid.
+  // Group sections exactly as the rendered walls, including those omitted from picking.
+  const sections = data.parts ?? [], { rings, feet } = partFootings(sections, ground);
   const groups = new Map<number, RoofGroup>();
-  if (street) for (const p of data.parts ?? []) {
+  if (street) for (const p of sections) {
     if (p[2] === ROOF.mansard && p[8] < CONTRIBUTED && street.ordinary(p[9])) groups.set(p[8], { foot: Infinity, sum: 0, count: 0, height: 0 });
   }
-  for (const p of data.parts ?? []) {
-    const ring = pairs(p.slice(10) as number[]), { foot, rise } = footing(ground, ring);
+  for (const p of sections) {
+    const ring = rings.get(p)!, { foot, rise } = feet.get(p[8])!;
     const solid = add(p[9], ring, foot + (p[1] ? p[1] / 2 + rise : 0), foot + rise + p[0] / 2, undefined, undefined, undefined, undefined, undefined, p[8] >= CONTRIBUTED);
     const group = groups.get(p[8]);
     if (!group) continue;
@@ -95,7 +97,15 @@ export function solidsOf(data: SceneData, ground: Ground, all = false, street?: 
     const sum = [0, 0, 0], points: THREE.Vector2[] = [], ups: number[] = [];
     let high = 0, low = m.foot / 10;
     for (let i = 0; i < m.corners.length; i += 3) { for (const j of [0, 1, 2]) sum[j] += m.corners[i + j]; points.push(new THREE.Vector2(sum[0] / 10, sum[2] / 10)); ups.push(sum[1] / 10); high = Math.max(high, sum[1] / 10); low = Math.min(low, sum[1] / 10); }
-    add(m.id ?? 0, hull(points), low, high, true, m.gates?.map(([w, h, ax, ay, bx, by]) => ({ ax: ax / 10, az: -ay / 10, bx: bx / 10, bz: -by / 10, half: w / 20, top: (m.foot + h) / 10 })), m.hollow && !all ? new Float32Array(m.faces.flatMap(([, , ...c]) => c.flatMap((v) => [points[v].x, ups[v], -points[v].y]))) : undefined, Boolean(m.hollow && m.open) && !all, Boolean(m.site));
+    const solid = add(m.id ?? 0, hull(points), low, high, true, m.gates?.map(([w, h, ax, ay, bx, by]) => ({ ax: ax / 10, az: -ay / 10, bx: bx / 10, bz: -by / 10, half: w / 20, top: (m.foot + h) / 10 })), m.hollow && !all ? new Float32Array(m.faces.flatMap(([, , ...c]) => c.flatMap((v) => [points[v].x, ups[v], -points[v].y]))) : undefined, Boolean(m.hollow && m.open) && !all, Boolean(m.site));
+    if (all && solid && m.near && m.parapets) {
+      const [east, north] = m.near;
+      solid.parapets = m.parapets.map(([x, y, n, u, v, s, height, half, limit]) => ({
+        x: east / 10 + x / 100, y: m.foot / 10 + y / 100, z: -north / 10 - n / 100,
+        dx: (u - x) / 100, dy: (v - y) / 100, dz: (n - s) / 100,
+        height: height / 100, half: half / 100, limit: limit / 100,
+      }));
+    }
   }
   return out;
 }

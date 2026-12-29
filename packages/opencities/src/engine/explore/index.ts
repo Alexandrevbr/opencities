@@ -318,7 +318,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
-  const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
+  const trim = trimOf(city.scene, world, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   const plated = PLATED[id];
@@ -338,6 +338,11 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
       if (style.post) posts.named(plates.posts);
     }
     if (!f) return;
+    if (f.doors) trim.entrances(f.doors);
+    if (f.yardGates) trim.yards(f.yardGates, things.yards);
+    if (f.asphalt) streets.surface(f.asphalt, f.aprons);
+    if (f.zebras) streets.zebras(f.zebras);
+    if (f.refuges?.length) streets.refuges(f.refuges);
     // Where a place paves its walking streets, they are no streets for cars, and shops face them all the same. `setts` says that it does. Any other place keeps its streets as they are.
     shops = shopsOf(city.scene, walls, f.paths?.setts ? shopStreets(streetsNow, f.paths) : net, f, spot, surface, city.closeUp.small, plates?.around, city.upstairs);
     if (f.paths) {
@@ -662,7 +667,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
     step(dt: number, camera: THREE.PerspectiveCamera) {
       const safe = ready(), before = at.y, { x: wasX, z: wasZ } = at;
       if (safe) refresh(at.x, at.z);
-      streets.follow(at.x, at.z, contact);
+      if (streets.follow(at.x, at.z, contact)) trim.pavingChanged();
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);
       const ahead = Number(held.has("up")) - Number(held.has("down")) + forward, side = Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;

@@ -93,6 +93,7 @@
   "osm": "relation/178351",
   "wikidata": "Q38380",
   "style": "angers",
+  "mappedSidewalks": {},
   "maintainers": [
     "Alexandrevbr"
   ],
@@ -110,8 +111,8 @@
     "guessed": 1105,
     "sections": 15044,
     "bridges": 513,
-    "trees": 77565,
-    "mappedTrees": 17565,
+    "trees": 77568,
+    "mappedTrees": 17564,
     "canopy": 113850
   },
   "relief": 39,

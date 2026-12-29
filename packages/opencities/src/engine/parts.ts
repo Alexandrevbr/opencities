@@ -8,6 +8,11 @@ import { FACADE, type Look } from "./shaders.ts";
 
 /** One real section of a building, as OpenStreetMap or a contributor describes it. Heights are half meters. */
 export type Part = [top: number, base: number, roof: number, rise: number, turn: number, look: number, wall: string, roofColor: string, group: number, id: string | 0, ...ring: number[]];
+/** Mapped entrances by building, in meters east and south from the center. */
+export type DoorSpots = Record<string, [x: number, z: number][]>;
+/** Sparse corrections per house and oriented bay. The builder visits the
+ * same bays as the viewer, then records only departures from bare terrain. */
+export type Sills = Record<string, Record<string, number> | ((key: string, x: number, z: number, endX: number, endZ: number, foot: number, story: number, prior: number, away: boolean) => void)>;
 export const ROOF = { point: 1, dome: 2, gable: 3, slope: 4, mansard: 5, arcade: 6 };
 /** Moves the chosen sides of an outline inward, or outward when `by` is below 0. Null when it is too narrow for that. */
 export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
@@ -31,6 +36,9 @@ export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
   return THREE.ShapeUtils.area(deck) < THREE.ShapeUtils.area(ring) * 0.3 ? null : deck;
 }
 const LOOKS = [null, FACADE.glass, FACADE.ribbon, FACADE.plain, FACADE.punched, FACADE.lit];
+// Looks 6–9 are ordinary punched walls with one to four recorded levels.
+// Keep the height of the roof and the horizontal spacing of the windows.
+const recordedRows = (look: number) => look >= 6 && look <= 9 && Number.isInteger(look) ? look - 5 : 0;
 
 export function mansardOf(ring: THREE.Vector2[], turn: number, rise: number) {
   const free = ring.map((_, i) => Math.floor(turn / 2 ** i) % 2 === 0);
@@ -42,7 +50,7 @@ export function partFacade(part: Part, height: number, style?: Look) {
   const [, , , rise2, , look, wallColor, , group] = part;
   const guess = facadeOf(height, rollOf(group, 5), style?.glass);
   const likely = rise2 > 120 ? FACADE.piers : guess !== FACADE.glass ? guess : height < 80 ? FACADE.punched : wallColor ? FACADE.piers : guess;
-  return LOOKS[look] ?? likely;
+  return recordedRows(look) ? FACADE.punched : LOOKS[look] ?? likely;
 }
 
 /** Whether someone on the street sees a cornice, attic windows and maybe a balcony on this mansard house, which `trim.ts` adds. `height` is its tallest part and `tall` its top above the ground. */
@@ -83,21 +91,21 @@ const within = (p: THREE.Vector2, ring: THREE.Vector2[]) => { let on = false; ri
 type Spot = readonly [x: number, y: number, up: number];
 
 /** Real setbacks, tapers, domes and spires, in their real colors where someone recorded them. */
-export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, beside: Part[] = [], packed = false) {
-  return partWriter(parts, known, ground, style, beside).finish(packed);
+export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, beside: Part[] = [], packed = false, doors?: DoorSpots, sills?: Sills) {
+  return partWriter(parts, known, ground, style, beside, doors, sills).finish(packed);
 }
 
 // Every slice shares the complete footing, paint and corner accumulator.
 // Only the finished geometry is published. A later collision rebuild starts from scratch.
-export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, packed = false) {
+export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, packed = false, doors?: DoorSpots, sills?: Sills) {
   const size = 260;
   let writer: ReturnType<typeof partWriter> | undefined;
   const prepare: (() => void)[] = [];
   for (let end = size; end < parts.length; end += size) {
-    prepare.push(() => (writer ??= partWriter(parts, known, ground, style)).append(end));
+    prepare.push(() => (writer ??= partWriter(parts, known, ground, style, [], doors, sills)).append(end));
   }
   const make = () => {
-    if (!writer) return partGeometry(parts, known, ground, style, [], packed);
+    if (!writer) return partGeometry(parts, known, ground, style, [], packed, doors, sills);
     const current = writer;
     writer = undefined;
     return current.finish(packed);
@@ -105,19 +113,191 @@ export function partSteps(parts: Part[], known: (id: string | 0) => number, grou
   return { prepare, make };
 }
 
-function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, rest: Part[] = []) {
-  const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4, aPaint: 3 });
-  const tops = new Map<number, number>();
-  // `rest` holds the rest of the same buildings, when that is already drawn. They share its footing.
-  const whole = rest.length ? [...rest, ...parts] : parts;
-  for (const p of whole) tops.set(p[8], Math.max(tops.get(p[8]) ?? 0, p[0] / 2));
+/** A long wall restarts the pattern, leaving a clipped pane on a short
+ * return. Only center it between sharp turns, and only if the new pane
+ * fits inside the old fragment and remains at least 40 cm wide. */
+export function fitsReturn(ring: THREE.Vector2[], i: number, bay: number, len: number, from: number, to: number, inset: number) {
+  const edge = inset + 0.03, first = from - Math.floor(from), count = to - from;
+  if (len * (1 - 2 * edge) < 0.4 - 1e-8 || first > inset - 0.03 || first + count >= 1 - edge || first + count * edge < edge) return false;
+  return sharpReturn(ring, i, bay, len);
+}
 
+function sharpReturn(ring: THREE.Vector2[], i: number, bay: number, len: number) {
+  const n = ring.length, a = ring[(i + n - 1) % n], b = ring[i], c = ring[(i + 1) % n], d = ring[(i + 2) % n];
+  const next = c.distanceTo(d), prev = a.distanceTo(b);
+  if (next < 0.01 || prev < 0.01 || (i + 1 < n && next <= 1.5 * bay)) return false;
+  const x = c.x - b.x, y = c.y - b.y;
+  return (b.x - a.x) * x + (b.y - a.y) * y <= prev * len / 2 && (d.x - c.x) * x + (d.y - c.y) * y <= next * len / 2;
+}
+
+/** Leave a curve alone. A window that would fold around two sharp corners
+ * of a short step instead leaves a plain wall on all three faces. Bits 1 and
+ * 2 mark this face's first and last bay. The next bay still starts as before. */
+export function foldedBays(ring: THREE.Vector2[], i: number, bay: number, from: number, to: number, inset: number) {
+  function crosses(j: number, f: number, after: boolean) {
+    if (j < 1 || j + 1 >= ring.length) return false;
+    const a = ring[j - 1], b = ring[j], c = ring[j + 1], d = ring[(j + 2) % ring.length];
+    const middle = b.distanceTo(c), left = after ? f - middle / bay : f, right = after ? f : f + middle / bay;
+    // Both turns lie inside even the narrowest pane, with the entire sill
+    // on these three faces. Longer walls start a fresh run of whole bays.
+    if (middle < 0.01 || left <= inset + 0.03 || right >= 1 - inset - 0.03) return false;
+    const first = a.distanceTo(b), last = c.distanceTo(d);
+    if (first > 1.5 * bay || last > 1.5 * bay || left - first / bay > inset - 0.09 || right + last / bay < 1 - inset + 0.09) return false;
+    const x = c.x - b.x, y = c.y - b.y;
+    return (b.x - a.x) * x + (b.y - a.y) * y <= first * middle / 2 && (d.x - c.x) * x + (d.y - c.y) * y <= last * middle / 2;
+  }
+  function folds(j: number, u: number) {
+    const f = u - Math.floor(u);
+    return f > inset + 0.03 && f < 1 - inset - 0.03 && (crosses(j, f, false) || crosses(j - 1, f, true));
+  }
+  return (folds(i, from) ? 1 : 0) | (folds(i + 1, to) ? 2 : 0);
+}
+
+/** Ground-floor bays covered by the door frame or its jambs. Work in the same
+ * bay coordinates as the shader, including partial bays on short walls. */
+function doorBays(a: THREE.Vector2, b: THREE.Vector2, len: number, from: number, to: number, inset: number, entries: [number, number][]) {
+  const dx = (b.x - a.x) / len, dz = (a.y - b.y) / len, width = len / (to - from);
+  let covered: Set<number> | undefined;
+  for (const [x, z] of entries) {
+    const east = x - a.x, south = z + a.y;
+    if (Math.abs(east * dz - south * dx) > 0.02) continue;
+    const center = east * dx + south * dz;
+    // Half the frame is 81 cm. Leave 5 cm clear, and allow for the widest
+    // opening (3% of a bay) and the stone reveal (another 6%).
+    const left = Math.max(from, from + (center - 0.86) / width), right = Math.min(to, from + (center + 0.86) / width);
+    if (left >= right) continue;
+    for (let k = Math.floor(left); k < right; k++) {
+      if (k + inset - 0.09 <= right && k + 1 - inset + 0.09 >= left) (covered ??= new Set()).add(k);
+    }
+  }
+  return covered;
+}
+
+/** First visible window row in each run of bays. Read the slope inside complete
+ * bays only. A door hides just the bottom row, even on a steep hill. */
+export function windowRows(a: THREE.Vector2, b: THREE.Vector2, len: number, from: number, to: number, inset: number, entries?: [number, number][], ground?: Ground, sill = 0, story = 1, floors = 1, lift = 0, folds = 0) {
+  const covered = entries && doorBays(a, b, len, from, to, inset, entries);
+  if (!ground && !covered && !folds) return;
+  const jamb = inset + 0.03;
+  const count = to - from, dx = (b.x - a.x) / count, dz = (a.y - b.y) / count;
+  const above = (t: number) => ground!(a.x + dx * t, -a.y + dz * t) - sill;
+  let runs: { end: number; skip: number; raise?: number }[] | undefined;
+  let skip = 0;
+  for (let k = Math.floor(from); k < to; k++) {
+    const j = k - from;
+    // A small rise and plenty of clearance at the center rarely need two
+    // extra readings. Always check both jambs on steeper ground.
+    const middle = ground ? above(j + 0.5) : 0;
+    let high = middle;
+    if (ground && (lift > 0.4 || middle >= -0.4)) {
+      const left = above(j + jamb), right = above(j + 1 - jamb);
+      high = Math.max(left, middle, right);
+      // A ridge can pass between samples. Refine only where the ground
+      // bends up into the narrowest pane and comes within 5 mm of its sill.
+      if (high <= 0 && high >= -0.005 && 2 * middle > left + right) {
+        for (let n = 1; n < 20 && high <= 0; n++) if (n !== 10) high = Math.max(high, above(j + jamb + (1 - 2 * jamb) * n / 20));
+      }
+    }
+    const folded = folds && ((folds & 1) && j <= 0 || (folds & 2) && k + 1 >= to);
+    const next = folded ? floors : high > 0 ? Math.min(floors, Math.ceil(high / story)) : covered?.has(k) ? 1 : 0;
+    if (next === skip) continue;
+    runs ??= [];
+    if (j > 0) runs.push({ end: j, skip });
+    skip = next;
+  }
+  if (runs) runs.push({ end: count, skip });
+  return runs;
+}
+
+/** A mapped entrance already split this low wall into a full bay and
+ * the start of another. Give that clipped pane its own two jambs, without
+ * moving the division or changing a window upstairs. */
+export function fitsBesideDoor(ring: THREE.Vector2[], i: number, bay: number, len: number, front: NonNullable<Look["front"]>, runs: ReturnType<typeof windowRows>, entries: [number, number][], ground: Ground, foot: number, tall: number) {
+  if (runs?.length !== 2 || runs[0].end !== 1 || runs[0].skip !== 1 || runs[1].skip) return false;
+  if (tall - 0.3 >= 1.5 * 3.5) return false; // The shader would draw at least two rows.
+  const rest = len - bay, edge = front.inset + 0.03;
+  if (rest <= bay * edge || rest * (1 - 2 * edge) < 0.4 || !sharpReturn(ring, i, bay, len)) return false;
+  const b = ring[(i + 1) % ring.length], start = ring[i].clone().lerp(b, bay / len);
+  if (doorBays(start, b, rest, 0, 1, front.inset, entries)) return false;
+  const sill = foot + front.sill * Math.max(2.6, tall - 0.3);
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10;
+    if (ground(start.x + (b.x - start.x) * t, -start.y + (start.y - b.y) * t) >= sill) return false;
+  }
+  return true;
+}
+
+/** Check complete, visible ground-floor bays. Without a prepared measurement,
+ * allow for a 19 cm curb plus a centimeter only beside a mapped door.
+ * Leave the lintel and upper rows fixed. */
+export function fitSills(a: THREE.Vector2, b: THREE.Vector2, from: number, to: number, front: NonNullable<Look["front"]>, runs: ReturnType<typeof windowRows>, entries: [number, number][], ground: Ground, foot: number, tall: number, finish: boolean, sills?: Sills[string], rows = 0) {
+  const span = Math.max(2.6, tall - (tall > 7 ? 1.2 : 0.3)), story = span / (rows || Math.max(1, Math.round(span / 3.5)));
+  const len = a.distanceTo(b), dx = (b.x - a.x) / len, dz = (a.y - b.y) / len, width = len / (to - from);
+  // Follow the whole wall with an entrance. On another stretch in the
+  // same plane, keep the search within five meters plus one bay.
+  const reach = 5 + width, fitted: NonNullable<typeof runs> = [];
+  let start = 0;
+  for (const run of runs ?? [{ end: to - from, skip: 0 }]) {
+    // When the last bay was fitted into the end of the wall, sample its
+    // real length, keeping the fractional boundary used by the mesh.
+    if (!run.skip) for (let j = Math.ceil(from + start) - from; j < run.end; j++) {
+      if (j + 1 > run.end && !finish) break;
+      const end = Math.min(j + 1, run.end), left = j * width, right = end * width;
+      const beside = entries.some(([x, z]) => {
+        const east = x - a.x, south = z + a.y, along = east * dx + south * dz;
+        if (Math.abs(east * dz - south * dx) > 0.02) return false;
+        return (along >= 0 && along <= len) || (along >= left - reach && along <= right + reach);
+      });
+      if (!beside && !sills) continue;
+      // The ledge projects 6% beyond the widest pane on both sides.
+      let high = foot;
+      const edge = front.inset - 0.09;
+      if (beside) for (let k = 0; k <= 10; k++) {
+        const d = left + (right - left) * (edge + (1 - 2 * edge) * k / 10);
+        high = Math.max(high, ground(a.x + dx * d, -a.y + dz * d));
+      }
+      const gap = foot + front.sill * story - high;
+      // Without a prepared walk, keep the estimate on rising ground.
+      // Half-percent steps of one floor, stored above the row flags.
+      let raise = high > foot + 0.05 && gap < 0.2 + (finish ? 0.09 * story : 0) ? Math.ceil(200 * (0.09 + (0.2 - gap) / story)) : 0;
+      // The pavement can reach the stone even on a level footprint.
+      if (sills) {
+        const x = a.x + dx * left, z = -a.y + dz * left, X = a.x + dx * right, Z = -a.y + dz * right;
+        const key = [x, z, X, Z, foot, story].map(v => Math.round(v * 1000)).join(",");
+        if (typeof sills === "function") sills(key, x, z, X, Z, foot, story, raise, !beside);
+        else raise = sills[key] ?? raise;
+      }
+      // Keep at least a meter of glass and avoid oversized corrections.
+      if (raise <= 0 || raise > 40 || (0.82 - front.sill - raise * 0.005) * story < 1) continue;
+      if (j > start) fitted.push({ end: j, skip: 0 });
+      fitted.push({ end, skip: 0, raise });
+      start = end;
+    }
+    if (start < run.end) fitted.push(run);
+    start = run.end;
+  }
+  return runs || fitted.some((r) => r.raise) ? fitted : undefined;
+}
+
+/** One height reference for the walls, taps and collisions of every wing of a building. */
+export function partFootings(whole: Part[], ground: Ground) {
   // Sections of one building share its footing, or they would step apart on a slope.
   const rings = new Map(whole.map((p) => [p, pairs(p.slice(10) as number[])])), outlines = new Map<number, THREE.Vector2[]>(), feet = new Map<number, ReturnType<typeof footing>>();
   // Contributed towers don't count, so adding one never moves the building.
   for (const p of whole) if (p[8] < CONTRIBUTED || !p[1]) { const own = outlines.get(p[8]); if (own) own.push(...rings.get(p)!); else outlines.set(p[8], [...rings.get(p)!]); }
   for (const p of whole) if (!outlines.has(p[8])) outlines.set(p[8], rings.get(p)!);
   for (const [group, ring] of outlines) feet.set(group, footing(ground, ring));
+  return { rings, feet };
+}
+
+function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Ground, style: Look | undefined, rest: Part[], doors?: DoorSpots, sills?: Sills) {
+  const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4, aPaint: 3 });
+  const tops = new Map<number, number>();
+  // `rest` holds the rest of the same buildings, when that is already drawn. They share its footing.
+  const whole = rest.length ? [...rest, ...parts] : parts;
+  for (const p of whole) tops.set(p[8], Math.max(tops.get(p[8]) ?? 0, p[0] / 2));
+
+  const { rings, feet } = partFootings(whole, ground);
   // The other sections of a house, for roof overhangs and shared walls.
   const beside = new Map<number, { ring: THREE.Vector2[]; top: number; base: number; eaves: number }[]>();
   for (const p of whole) if (p[8] < CONTRIBUTED) {
@@ -245,6 +425,19 @@ function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Gr
     // People walk under the floors of an arcade, so these have a ceiling.
     if (roof === ROOF.arcade) for (const t of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of [t[0], t[2], t[1]]) put([ring[i].x, ring[i].y, base], [0, -1, 0], 0, -1, [0.62, 0.6, 0.56]);
 
+    // Match the first complete window row under the gutter in buildingFragment.
+    // Towers have shops, and recorded sections and short, shared bays keep their own layout.
+    const tall = drawn[3], span = Math.max(2.6, tall - (tall > 7 ? 1.2 : 0.3));
+    const front = style?.front;
+    const ordinary = front && !base2 && group < CONTRIBUTED && kind < 3 && facade === FACADE.punched && tall >= 2.6 && tall <= 12;
+    const entries = ordinary && id ? doors?.[id] : undefined;
+    const check = ordinary && lift > 0.05;
+    const rows = ordinary ? recordedRows(p[5]) : 0;
+    const floors = rows || Math.max(1, Math.round(span / 3.5)), story = span / floors;
+    // Leave a low plinth above the paving. Even the shallowest cap
+    // has 30 cm to spare, so the top row stays below the roof.
+    const start = rows ? foot + 0.18 : foot;
+    const sill = check ? start + front.sill * story : 0;
     const attic = pitch && group < CONTRIBUTED && !base2 && eaves > 2 && (facade === FACADE.punched || facade === FACADE.ribbon || facade === FACADE.piers);
     // Stacked sections can overlap at a parapet. Stop the lower wall where the
     // next one starts, but only on matching edges facing the same way.
@@ -253,19 +446,42 @@ function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Gr
     outline.forEach((a, i) => {
       const b = outline[(i + 1) % outline.length], len = a.distanceTo(b);
       if (len < 0.01) return;
-      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, whole = len > bay * 1.5, from = whole ? Math.ceil(bays) : bays;
-      const to = from + (whole ? Math.round(len / bay) : len / bay);
+      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, whole = len > bay * 1.5;
+      let from = whole ? Math.ceil(bays) : bays, to = from + (whole ? Math.round(len / bay) : len / bay);
+      const centered = ordinary && !whole && fitsReturn(outline, i, bay, len, from, to, front.inset);
+      if (centered) {
+        from = Math.floor(from);
+        to = from + 1;
+      }
       let ha = upTo(a), hb = upTo(b);
       if (above) for (const o of above) {
         if (o.ring.some((q, j) => q.equals(a) && o.ring[(j + 1) % o.ring.length].equals(b))) ha = hb = Math.min(ha, o.base + lift);
       }
       const low = base + foot;
-      const first = all.put(a.x, low, -a.y, nx, 0, nz, from, base, drawn, wallPaint);
-      all.put(b.x, low, -b.y, nx, 0, nz, to, base, drawn, wallPaint);
-      const over = all.put(b.x, hb + foot, -b.y, nx, 0, nz, to, hb, drawn, wallPaint);
-      all.again(first);
-      all.again(over);
-      all.put(a.x, ha + foot, -a.y, nx, 0, nz, from, ha, drawn, wallPaint);
+      const slope = check && (whole || centered) ? ground : undefined;
+      const folds = ordinary && !whole ? foldedBays(outline, i, bay, from, to, front.inset) : 0;
+      let runs = front && (slope || entries || folds) ? windowRows(a, b, len, from, to, front.inset, entries, slope, sill, story, floors, lift, folds) : undefined;
+      const finish = entries && front && !whole && rows <= 1 && fitsBesideDoor(outline, i, bay, len, front, runs, entries, ground, start, tall);
+      if (entries && front) runs = fitSills(a, b, from, to, front, runs, entries, ground, start, tall, !!finish, sills?.[id], rows);
+      let ax = a.x, az = -a.y, left = from, high = ha;
+      for (let j = 0; j < (runs?.length ?? 1); j++) {
+        const run = runs?.[j], last = !run || run.end === to - from;
+        const t = last ? 1 : run.end / (to - from);
+        const bx = last ? b.x : a.x + (b.x - a.x) * t, bz = last ? -b.y : -a.y + (a.y - b.y) * t;
+        const right = last ? (finish ? Math.ceil(to) : to) : from + run.end, up = last ? hb : ha + (hb - ha) * t;
+        // For recorded levels, a bay either hides up to four rows or lifts
+        // its sill by up to 40 steps. Keep the old bits for unmarked walls.
+        const flags = rows ? 4 * (256 + 64 * (rows - 1) + (run?.skip ? 40 + run.skip : run?.raise ?? 0))
+          : run && (4 * run.skip + 16 * (run.raise ?? 0));
+        const wall = flags ? [seed, kind + flags, facade, tall] : drawn;
+        const first = all.put(ax, low, az, nx, 0, nz, left, base, wall, wallPaint);
+        all.put(bx, low, bz, nx, 0, nz, right, base, wall, wallPaint);
+        const over = all.put(bx, up + foot, bz, nx, 0, nz, right, up, wall, wallPaint);
+        all.again(first);
+        all.again(over);
+        all.put(ax, high + foot, az, nx, 0, nz, left, high, wall, wallPaint);
+        ax = bx; az = bz; left = right; high = up;
+      }
       bays = to;
       // Windows under the roof, in a gable that is otherwise a bare wall: on each side of the ridge, and further out and up where a large one has room.
       const [crest, side, up, foot2] = ha > hb ? [a, b, ha, hb] : [b, a, hb, ha], fall = (up - foot2) / len;

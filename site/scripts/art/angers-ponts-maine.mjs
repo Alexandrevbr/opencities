@@ -56,6 +56,13 @@ const bridges = [
   {
     name: "Viaduc de la Maine", id: 629274949, half: 10.45, girders: 2, viaduct: true,
     lines: [[[2475,4372,1555,4891]], [[1548,4875,2469,4355]]],
+    // IGN LiDAR HD MNS at each abutment and the three short landings.
+    // Key by both ends of a road, then give their heights in metres NGF.
+    approaches: [
+      [1535,4889,1548,4875,34.6,34.5], [1548,4875,2469,4355,34.5,29.6],
+      [2469,4355,2486,4352,29.6,29.5], [2492,4369,2475,4372,29.3,29.4],
+      [2475,4372,1555,4891,29.4,34.4],
+    ],
     profile: [[0,29.42],[59,30.05],[131,30.71],[198,31.32],[262,31.94],[328,32.54],[392,33.12],[459,33.75],[528,34.48]],
     piers: Array.from({length:8}, (_,i) => [44+63*i,3,12]),
   },
@@ -78,11 +85,17 @@ const bridges = [
 
 function locate(spec) {
   spec.surveyed?.(map);
-  const lines = spec.lines?.map(way => way.map(([x,y,a,b]) => {
+  function deckAt([x,y,a,b]) {
     const deck = map.decks.find(d => d[1]===x && d[2]===y && d.at(-3)===a && d.at(-2)===b);
     if (!deck) throw Error(spec.name + " has moved. Resurvey both ends before rebuilding.");
     return deck;
-  }));
+  }
+  for (const row of spec.approaches ?? []) {
+    const deck = deckAt(row);
+    deck[3] = tenth(2*(row[4]-low));
+    deck[deck.length-1] = tenth(2*(row[5]-low));
+  }
+  const lines = spec.lines?.map(way => way.map(deckAt));
   const xy = spec.path ? spec.path.map(([lat,lon]) => projection.exact({lat,lon}).map(x=>x/2)) :
     [lines[0][0].slice(1,3), lines[0].at(-1).slice(-3,-1)].map(p=>p.map(x=>x/2));
   const [[x0,y0],[x1,y1]] = xy, len = hypot(x1-x0,y1-y0), u = (x1-x0)/len, v = (y1-y0)/len;
@@ -318,7 +331,8 @@ function draw({spec,start,end,breaks,pt,point,twin,sample,ramps}, detail) {
   return g;
 }
 
-const plans=bridges.filter(spec => !process.argv.includes("--atlantique") || spec.surveyed).map(locate);
+const plans=bridges.filter(spec => !process.argv.includes("--atlantique") || spec.surveyed)
+  .filter(spec => !process.argv.includes("--viaduc") || spec.viaduct).map(locate);
 if (fingerprint(map)!==before) throw Error("The Angers street survey changed.");
 const tmp=mkdtempSync(join(tmpdir(),"angers-ponts-"));
 try {

@@ -13,8 +13,9 @@ export function spotOf(c: Car): VehicleSpot {
 }
 
 type Point = { at: number; x: number; y: number; z: number; turn: number; tx: number; tz: number };
+export type Steer = (line: Point[], side: number, offset: number) => void;
 /** Keep distances along the road, even where the outside lane takes a longer way round. */
-function lineOf(c: Car, side: number) {
+function lineOf(c: Car, side: number, steer?: Steer) {
   const line: Point[] = [], offset = side * c.offset;
   const add = (at: number, x: number, y: number, z: number) => line.push({ at, x, y, z, turn: 0, tx: 0, tz: 0 });
   let at = 0, last = 0, ux = 0, uz = 0;
@@ -39,6 +40,7 @@ function lineOf(c: Car, side: number) {
     at += length; last = length; ux = dx; uz = dz;
     if (at === c.total) add(at, b.x - dz * offset, end, -b.y + dx * offset);
   }
+  if (steer && c.lane && !c.heights) steer(line, side, c.offset);
   for (let i = 1; i + 1 < line.length; i++) {
     const a = line[i - 1], p = line[i], b = line[i + 1], before = p.at - a.at, after = b.at - p.at;
     // Round off a few meters either side with a parabola tangent to both lines.
@@ -63,12 +65,12 @@ function axle(line: Point[], at: number, out: Axle, ground: Ground, raised: bool
 }
 
 /** One line per side of each road. Each axle remembers the last piece it was on. */
-export function placement(cars: Car[], ground: Ground, left = false) {
+export function placement(cars: Car[], ground: Ground, left = false, steer?: Steer) {
   const lines = new Map<number, Point[]>();
   const paths = cars.map((c) => {
     const way = Math.sign(c.speed), side = (c.lane ?? way) * (left ? -1 : 1), key = (c.route + 1) * side;
     let line = lines.get(key);
-    if (!line) lines.set(key, line = lineOf(c, side));
+    if (!line) lines.set(key, line = lineOf(c, side, steer));
     return { line, way, front: { x: 0, y: 0, z: 0, segment: 0 }, rear: { x: 0, y: 0, z: 0, segment: 0 }, at: c.at };
   });
   return (i: number, spot: VehicleSpot, dt: number, who?: Body[]) => {
@@ -84,5 +86,57 @@ export function placement(cars: Car[], ground: Ground, left = false) {
     if (run) { spot.sin = dx / run; spot.cos = dz / run; }
     spot.rolled = c.rolled; spot.brake = c.brake;
     if (who) c.clear = clearAhead(who, x, y, z, spot.sin, spot.cos, spot.long, spot.wide, spot.tall);
+  };
+}
+
+/** Kerbs and tip distances alone, available before the street mesh. */
+export type RefugeGuide = [x: number, z: number, bx: number, bz: number, left: number, right: number];
+
+/** Prepare once per one-way lane. Keep route distances and stop positions,
+ * easing the inside lane towards the road axis alongside the island. */
+export function aroundRefuges(rows: RefugeGuide[]): Steer {
+  return (line, side, offset) => {
+    const spans: [number, number][] = [];
+    for (const [x, z, bx, bz, left, right] of rows) {
+      const width = Math.hypot(bx - x, bz - z), mx = (x + bx) / 2, mz = (z + bz) / 2;
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i-1], b = line[i], length = Math.hypot(b.x - a.x, b.z - a.z);
+        if (!length) continue;
+        const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length;
+        const aligned = (dz * (bx - x) - dx * (bz - z)) / width;
+        if (Math.abs(aligned) < .9) continue;
+        const along = (mx - a.x) * dx + (mz - a.z) * dz;
+        const across = ((mz - a.z) * dx - (mx - a.x) * dz) * side;
+        if (along < 0 || along > length || Math.abs(across) > width / 2 + 2.2) continue;
+        const at = a.at + (b.at - a.at) * along / length;
+        const [back, ahead] = aligned > 0 ? [left, right] : [right, left];
+        spans.push([at - back - 3, at + ahead + 3]);
+      }
+    }
+    if (!spans.length) return;
+    // Keep the original corners. Long straight approaches need extra control
+    // points so the lane returns to its normal position after the crossing.
+    const ease = 20;
+    for (let i = line.length - 1; i > 0; i--) {
+      const a = line[i-1], b = line[i];
+      if (!spans.some(([u,v]) => u - ease < b.at && v + ease > a.at)) continue;
+      const n = Math.ceil((b.at - a.at) / 4);
+      for (let j = n - 1; j > 0; j--) {
+        const t = j / n, at = a.at + (b.at - a.at) * t;
+        if (spans.some(([u,v]) => u - ease - 5 < at && at < v + ease + 5))
+          line.splice(i, 0, { ...a, at, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+      }
+    }
+    const shifted = line.map((p, i) => {
+      let amount = 0;
+      for (const [a,b] of spans) amount = Math.max(amount, 1 - Math.max(0, a - p.at, p.at - b) / ease);
+      if (amount <= 0) return p;
+      const a = line[Math.max(0, i-1)], b = line[Math.min(i+1, line.length-1)];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      // Keep 20 cm on this side of the axis, whatever the lane width.
+      const k = side * Math.max(0, offset - .2) * amount * amount * (3 - 2 * amount) / (Math.hypot(dx,dz) || 1);
+      return { ...p, x: p.x + dz * k, z: p.z - dx * k };
+    });
+    for (let i = 0; i < line.length; i++) line[i] = shifted[i];
   };
 }
