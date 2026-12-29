@@ -7,7 +7,7 @@
 "w1158901795":{"name":"Chumphon National Museum","use":"public"},
 "w1158901811":{"name":"Chumphon Provincial Court","use":"apartments"},
 "w1158901820":{"name":"Chumphon Convention Hall"},
-"w1158901836":{"name":"Wat Samkeo","use":"place_of_worship"},
+"w1158901836":{"name":"Wat Sam Kaeo","use":"place_of_worship"},
 "w1158901838":{"name":"Chumpon Travelodge","use":"hotel"},
 "w1222778414":{"name":"Yellow Garden","use":"restaurant"},
 "w1232539206":{"name":"Chumphon Train Station","use":"train_station"},
@@ -19,5 +19,6 @@
 "w1565484905":{"name":"โรงรถจักรชุมพร"},
 "w1596877553":{"name":"7-Eleven"},
 "w1596877554":{"name":"Chumphon Night Market","use":"retail"},
-"r15668525":{"name":"Chumphon Provincial Hall","use":"public"}
+"r15668525":{"name":"Chumphon Provincial Hall","use":"public"},
+"n10934090706":{"name":"Chumphon City Pillar Shrine"}
 }

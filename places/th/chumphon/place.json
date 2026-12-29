@@ -5,7 +5,7 @@
   "country": "Thailand",
   "names": {
     "zh": {
-      "name": "尖噴",
+      "name": "春蓬",
       "region": "春蓬府"
     },
     "fr": {
@@ -18,7 +18,7 @@
     },
     "de": {
       "name": "Chumphon",
-      "region": "Chumphon"
+      "region": "Provinz Chumphon"
     },
     "ru": {
       "name": "Чумпхон",
@@ -40,15 +40,17 @@
   "qualifies": "Chumphon has about 33,522 people.",
   "osm": "node/484267714",
   "wikidata": "Q637500",
-  "style": "city",
-  "maintainers": [],
+  "style": "chiang-mai",
+  "maintainers": [
+    "MrBigleg"
+  ],
   "photos": null,
   "counts": {
     "mapped": 671,
-    "drawn": 16631,
+    "drawn": 16630,
     "recorded": 0,
     "floors": 3,
-    "guessed": 16628,
+    "guessed": 16627,
     "sections": 2,
     "bridges": 84,
     "trees": 60000,
@@ -58,6 +60,64 @@
   "relief": 26,
   "built": "2026-12-29",
   "added": "2026-12-29",
+  "view": {
+    "at": [
+      10.492665,
+      99.179326
+    ],
+    "facing": 27,
+    "distance": 46,
+    "rise": 0.24
+  },
+  "walk": {
+    "at": [
+      10.493134,
+      99.179532
+    ],
+    "facing": 27,
+    "rise": 0
+  },
+  "landmarks": [
+    {
+      "id": "n10934090706",
+      "name": "Chumphon City Pillar Shrine",
+      "names": {
+        "th": "ศาลหลักเมืองชุมพร"
+      }
+    },
+    {
+      "id": "w1158901795",
+      "name": "Chumphon National Museum",
+      "wikidata": "Q1968655",
+      "names": {
+        "de": "Nationalmuseum Chumphon",
+        "th": "พิพิธภัณฑสถานแห่งชาติ ชุมพร"
+      }
+    },
+    {
+      "id": "w955239741",
+      "name": "Former Chumphon Train Station",
+      "names": {
+        "th": "สถานีรถไฟชุมพรเก่า"
+      }
+    },
+    {
+      "id": "w1158901836",
+      "name": "Wat Sam Kaeo",
+      "wikidata": "Q99654439",
+      "names": {
+        "de": "Wat Sam Kaeo",
+        "th": "วัดสามแก้ว"
+      }
+    },
+    {
+      "id": "w1596877554",
+      "name": "Chumphon Night Market",
+      "names": {
+        "th": "ตลาดกลางคืนชุมพร"
+      }
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
