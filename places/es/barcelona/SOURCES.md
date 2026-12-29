@@ -151,3 +151,28 @@ Where OpenStreetMap provides an [address](about.json), the entry uses it.
 Otherwise a nearby [street](road-facts.json) gives the vicinity. The
 street does not imply a particular door or postal address. All shapes
 here are estimates. No names have been added to the city records.
+
+### Theatres and public buildings
+
+The [mapped venues](street.json) locate the Victòria, Condal, Teatre
+Apolo and Sala Apolo. We kept each building's upper volumes. A plain
+canopy and dark entrance distinguish each foyer on Paral·lel and Nou de
+la Rambla. Their heights, widths and colors are estimates. No names or
+logos are drawn. The Lliure and Mercat de les Flors keep their different
+[roof outlines](scene.json) and open spaces. We estimated the low caps
+on the Lliure and the tiled ridge over the hall.
+
+On Tapioles the outline of Santa Madrona locates the apse. The small
+octagonal upper floor in the open INSPIRE data locates the bell tower.
+The [record](facts.json) gives 14.2 m. We used that for the nave and
+estimated 36 m to the top of a simple spire. The tabulated floors are
+not a measurement of a church tower.
+
+In Sant Antoni the library keeps its 7 m high passage to the garden.
+The old factories, the Manso health centre and Casa Granell Manresa
+use the same two sources for their shapes as the houses. The volume
+and color changes on the Poble-sec side include Centre Albareda,
+Sant Salvador d'Horta and Espai Bombers. Several small buildings by
+the Grec and the pavilion by the fountains were tall blocks. We used
+the floor counts to lower them. Roofs, openings and finishes are
+estimates. The modern buildings use simple shapes throughout.
