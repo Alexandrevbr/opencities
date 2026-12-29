@@ -1,0 +1,93 @@
+{
+  "id": "th/chumphon",
+  "name": "Chumphon",
+  "region": "Chumphon Province",
+  "country": "Thailand",
+  "names": {
+    "zh": {
+      "name": "尖噴",
+      "region": "春蓬府"
+    },
+    "fr": {
+      "name": "Chumphon",
+      "region": "Chumphon"
+    },
+    "ja": {
+      "name": "チュムポーン",
+      "region": "チュムポーン県"
+    },
+    "de": {
+      "name": "Chumphon",
+      "region": "Chumphon"
+    },
+    "ru": {
+      "name": "Чумпхон",
+      "region": "Чумпхон"
+    },
+    "th": {
+      "name": "ชุมพร",
+      "region": "จังหวัดชุมพร"
+    }
+  },
+  "kind": "city",
+  "center": [
+    10.508,
+    99.184
+  ],
+  "reach": 2700,
+  "population": 33522,
+  "populationSource": "https://www.openstreetmap.org/node/484267714",
+  "qualifies": "Chumphon has about 33,522 people.",
+  "osm": "node/484267714",
+  "wikidata": "Q637500",
+  "style": "city",
+  "maintainers": [],
+  "photos": null,
+  "counts": {
+    "mapped": 671,
+    "drawn": 16631,
+    "recorded": 0,
+    "floors": 3,
+    "guessed": 16628,
+    "sections": 2,
+    "bridges": 84,
+    "trees": 60000,
+    "mappedTrees": 0,
+    "canopy": 276949
+  },
+  "relief": 26,
+  "built": "2026-12-29",
+  "added": "2026-12-29",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where there is farmland, and where wild trees stand"
+    }
+  ]
+}
