@@ -71,3 +71,61 @@ adjustments for different parts. These are not measurements. Sources checked
   down again at the rear.
 * **20** is a six-level block with a two-level rear wing. Its street wall
   has plain windows and a simple doorway.
+
+## Sant Antoni and the Poble-sec side of the Paral·lel
+
+Original shapes by enmarc4, MIT. Sources checked 2026-12-29.
+[The Barcelona map](https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/scene.json),
+[building records](https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/facts.json)
+and [street data](https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/street.json)
+are the December 2026 OpenCities extract from OpenStreetMap contributors
+(ODbL). Estimates are for drawing and are not proposed corrections to
+OpenStreetMap.
+
+### Mercat de Sant Antoni
+
+The map gives w249401797 four long halls, short diagonal ends, an
+octagonal crossing, raised roof strips and the small top lantern. The
+building record identifies the historic hall by Antoni Rovira i Trias,
+1882, and gives a top of 24.4 m. The drawing keeps the X across the
+Eixample block. The colors, pier spacing, solid plinths and simple dark
+panes are estimates. The narrow outline w1597140879 ran through one of
+the halls and stood 18.5 m high on the map. A low stone line marks its
+outer portions. No excavation or underground rooms are modelled.
+
+### Two repeated landmarks and an open-air theatre
+
+Run `node site/scripts/art/paral-lel.mjs` after rebuilding the city. The
+[script](../../../site/scripts/art/paral-lel.mjs) builds the light models
+and adds them to the map. It keeps both sides of the avenue under one
+map id, and all three chimneys under another.
+
+* **Xemeneies de la Fecsa** (r21213771). The map gives 72 m but drew
+  only the middle stack. Three 7.5 by 5.5 m building parts in the open
+  [INSPIRE data](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz)
+  locate the three bases. Their centers are about 25 and 23 m apart.
+  The brick taper, rims and plinth heights are estimates. The nearby
+  sports ground has its own id and stays where it was.
+* **Torres Venecianes** (r21193576). The existing stepped base and ledge
+  give the proportions of the towers. The [pair of positions](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/pipeline/landmarks_list.py)
+  from [OpenStreetMap](https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/docs/credits/landmarks.md)
+  locate the other tower. We kept the Barcelona map’s 47 m.
+  The catalogue estimates 49 m. The two towers have the same silhouette. The colors,
+  piers, openings and roof slopes are estimates.
+* **Teatre Grec** (w216954154). The stage and bank of seats (w1094217603)
+  were two overlapping blocks, each 24 m high. The stepped bank follows
+  the bends and ends of the mapped outline. The existing terrain sets
+  the lower edge. Fourteen broad tiers stand for the bank of seats. Their
+  number and rise, the stage height and the colors are estimates.
+
+### Other gaps
+
+Run `node site/scripts/art/paral-lel-lots.mjs` after the two scripts
+above. The [input rings](../../../site/scripts/art/paral-lel-lots.mjs)
+come from the same open INSPIRE building parts as the street above.
+These are small parcels missing from the drawing, next to other buildings
+or a mapped shop. We excluded sites with substantial overlap with mapped
+buildings, parks, trees or roads. The script checks if a more recent map
+already occupies each site. The 29 remaining houses use 54 simple parts.
+They have no OpenStreetMap building id in the scene. The builder's zero
+id keeps them anonymous. No address or business is created.
