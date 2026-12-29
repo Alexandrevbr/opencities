@@ -424,6 +424,7 @@
   "footer.privacy": "Prywatność",
   "about.title": "Otwarta mapa 3D, którą może budować każdy",
   "about.intro": "Najlepsze mapy 3D należą do firm, a programiści mogą je tylko wynajmować. Otwarte Miasta (OpenCities) to projekt open source, więc możesz go pobrać, zmienić i użyć we własnym produkcie. Każdy może go ulepszać za pomocą AI, z której już korzysta.",
+  "about.discord": "Dołącz do nas na Discordzie",
   "about.open": "Co tutaj znaczy open source",
   "about.open.code": "Cały kod i wszystkie dane miast są publicznie dostępne <a>na GitHubie</a>.",
   "about.open.free": "Projekt jest bezpłatny, także do zastosowań komercyjnych. Każdy może pobrać mapy, bez klucza i bez rejestracji.",

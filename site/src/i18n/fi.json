@@ -412,6 +412,7 @@
   "footer.privacy": "Tietosuoja",
   "about.title": "Avoimen lähdekoodin 3D-kartta, jota kuka tahansa voi rakentaa",
   "about.intro": "Parhaat 3D-kartat kuuluvat yrityksille, ja kehittäjät voivat vain vuokrata niitä. Avoimet kaupungit (OpenCities) on avointa lähdekoodia, joten voit ladata sen, muuttaa sitä ja käyttää sitä omassa tuotteessasi. Kuka tahansa voi parantaa sitä tekoälyllä, jota jo käyttää.",
+  "about.discord": "Liity Discordiimme",
   "about.open": "Mitä avoin lähdekoodi tarkoittaa täällä",
   "about.open.code": "Kaikki koodi ja kaupunkidata on julkisesti <a>GitHubissa</a>.",
   "about.open.free": "Käyttö on ilmaista, myös kaupallisissa projekteissa. Kuka tahansa voi ladata kartat ilman avainta ja rekisteröitymistä.",

@@ -412,6 +412,7 @@
   "footer.privacy": "Privacy",
   "about.title": "Una mappa 3D open source che tutti possono costruire",
   "about.intro": "Le migliori mappe 3D appartengono alle aziende, e gli sviluppatori possono solo noleggiarle. Città Aperte (OpenCities) è open source: puoi scaricarla, modificarla e usarla nel tuo prodotto. Chiunque può migliorarla con l'IA che usa già.",
+  "about.discord": "Unisciti a noi su Discord",
   "about.open": "Cosa significa qui open source",
   "about.open.code": "Tutto il codice e i dati delle città sono pubblici <a>su GitHub</a>.",
   "about.open.free": "È gratis, anche per i progetti commerciali. Chiunque può scaricare le mappe, senza chiave e senza registrarsi.",

@@ -412,6 +412,7 @@
   "footer.privacy": "Privacidade",
   "about.title": "Um mapa 3D de código aberto que todos podem construir",
   "about.intro": "Os melhores mapas 3D pertencem a empresas, e os desenvolvedores só podem alugá-los. O Cidades Abertas (OpenCities) é de código aberto: você pode baixar, modificar e usar no seu próprio produto. Qualquer pessoa pode melhorá-lo com a IA que já usa.",
+  "about.discord": "Entre no nosso Discord",
   "about.open": "O que código aberto significa aqui",
   "about.open.code": "Todo o código e os dados das cidades são públicos <a>no GitHub</a>.",
   "about.open.free": "É gratuito, inclusive para projetos comerciais. Qualquer pessoa pode baixar os mapas, sem chave e sem cadastro.",
