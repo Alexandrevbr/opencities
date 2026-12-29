@@ -189,8 +189,9 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       if (!was) { const old = hover; hover = near(e); if (hover !== old) stir(); view.style.cursor = hover === null ? "grab" : "pointer"; return; }
       const before = fingers.size === 2 ? gap() : 0;
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (before) return zoom(before / gap());
-      const dx = e.clientX - was[0], dy = e.clientY - was[1], per = ((goal.far - 1) * 36) / height;
+      if (before) zoom(before / gap());
+      // Two fingers also move the globe, by the point between them, so each of them counts for half.
+      const dx = e.clientX - was[0], dy = e.clientY - was[1], per = ((goal.far - 1) * 36) / height / fingers.size;
       moved += Math.abs(dx) + Math.abs(dy); touched = performance.now();
       goal.lon -= (dx * per) / Math.max(0.35, Math.cos(goal.lat * D)); goal.lat = Math.max(-75, Math.min(75, goal.lat + dy * per));
     },
@@ -200,9 +201,14 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
   };
   for (const [k, f] of Object.entries(on)) view.addEventListener(k, f as EventListener);
   // A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
-  view.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }, { passive: false });
-  // One finger may scroll the page, but two are always a pinch.
-  view.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  view.addEventListener("wheel", (e) => {
+    const was = goal.far;
+    zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035)));
+    // At its nearest or farthest, the wheel scrolls the page again. A pinch never does, because it would zoom the whole page.
+    if (e.ctrlKey || goal.far !== was) e.preventDefault();
+  }, { passive: false });
+  // One finger may scroll the page, but two always hold the globe.
+  for (const k of ["touchstart", "touchmove"] as const) view.addEventListener(k, (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
   return {
     show(values, say, there, dim) {
