@@ -13,5 +13,5 @@ To rebuild, download [the map of the whole country](https://download.geofabrik.d
 - **The province's open data can't be used.** IDECOR publishes blocks and parcels under [CC BY-SA 4.0](https://www.idecor.gob.ar/terminos-y-condiciones/), which asks for the same license, and this map is under the ODbL. We found no license on the city's own data portal.
 - **Football is a sensitive subject here, so every ground gets the same.** `site/scripts/art/football-grounds.mjs` draws the nine grounds that the map calls a stadium in one plain gray way, without club colors or badges, and none is on the tour. To add detail to one, add it to all.
 - **Faro del Bicentenario opened in 2011,** and its designer's rights last. It stays a plain round column with a mast. Please don't add its turning shape.
-- **Look for homes with a person's name after every build.** Four buildings are in `private` in `place.json`, one of them for a joke.
+- **Look for homes with a person's name after every build.** Look in `street.json` too: a shop's name held a person's name and phone number. Seven ids are in `private` in `place.json`, one of them for a joke.
 - **The population is corrected by hand in `place.json`.** OpenStreetMap says 1,655,481. The [2022 census](https://www.argentina.gob.ar/pais/poblacion/centros) counted 1,505,250. Check it again after a build.
