@@ -4,7 +4,7 @@
   "by": "enmarc4",
   "shapeSources": [
     "https://github.com/william-wei-zhu/opencities/blob/e069edf69531d069ddfbcda939faa3651b82eff7/places/es/barcelona/scene.json",
-    "https://github.com/enmarc4/opencities/blob/417bef94fded41b919e1abb0e4bbfa92b244f2f0/site/scripts/art/salva.json#L2-L94",
+    "https://github.com/enmarc4/opencities/blob/af4677ec76df968851f5f062d49ecba8b753406c/places/es/barcelona/SOURCES.md#carrer-de-salv%C3%A0-entrance-positions",
     "https://github.com/orbitaloop/barcelona-3d/blob/01346e094c8f1eef24b234e7358be885624f82fe/public/data/buildings.binz"
   ],
   "notes": "Five storeys along the street and a low rear wing. The middle light well follows the open floor polygons. The outline at ground level is from the map. Colors and entrance dimensions are estimates. Checked 2026-12-29.",

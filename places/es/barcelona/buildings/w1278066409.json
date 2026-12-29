@@ -4,7 +4,7 @@
   "by": "enmarc4",
   "shapeSources": [
     "https://github.com/enmarc4/opencities/blob/a3784b279077113b591f0f41e595ffc2d41a16a6/site/scripts/art/salva-infill.mjs",
-    "https://github.com/enmarc4/opencities/blob/417bef94fded41b919e1abb0e4bbfa92b244f2f0/site/scripts/art/salva.json#L2-L94"
+    "https://github.com/enmarc4/opencities/blob/af4677ec76df968851f5f062d49ecba8b753406c/places/es/barcelona/SOURCES.md#carrer-de-salv%C3%A0-entrance-positions"
   ],
   "notes": "Mapped outline and entrance. Estimated plaster and terrace colors, plain openings and ordinary windows. Checked 2026-12-29.",
   "sections": [
